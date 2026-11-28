@@ -2,8 +2,8 @@
   "format": "kizamubeam-pack",
   "formatVersion": 2,
   "id": "org.kizamubeam.slicer-3d",
-  "version": "1.1.0",
-  "minApp": "2.9.0-rc.3",
+  "version": "1.2.0",
+  "minApp": "2.9.14",
   "name": {
     "en": "3D Slicer",
     "de": "3D-Slicer",
@@ -17,7 +17,7 @@
     "de": "Zerlegt beliebige 3D-Modelle (STL/OBJ) in Lasercut-Teile mit 7 Konstruktionstechniken: Schichtmodell+ mit Dübeln & Hohlschichten, Waffelgitter, radiale Scheiben (auch mehrachsig), Kurven-Rippen mit Zweigen, Faltmodelle & Winkelrippen, Wandplaketten und Bandgitter — inklusive interaktiver 4-Ansichten-Zeichenfläche, variabler Abstandskurve, 5-Stufen-Passungstest und 3D-Vorschau.",
     "es": "Convierte cualquier modelo 3D (STL/OBJ) en piezas para corte láser con 7 técnicas de construcción: capas apiladas con pasadores y anillos huecos, rejilla entrelazada, rodajas radiales multieje, costillas curvas con ramas, paneles plegados y costillas angulares, placas de pared y celosía de bandas — con superficie interactiva de 4 vistas, curva de espaciado variable, prueba de ajuste en 5 pasos y vista previa 3D.",
     "fr": "Transforme tout modèle 3D (STL/OBJ) en pièces à découper au laser selon 7 techniques de construction : tranches empilées avec tourillons et anneaux creux, grille emboîtée, tranches radiales multi-axes, nervures courbes avec branches, panneaux pliés et nervures d’angle, plaques murales et treillis de bandes — avec surface interactive à 4 vues, courbe d’espacement variable, test d’ajustement en 5 paliers et aperçu d’assemblage 3D.",
-    "it": "Trasforma qualsiasi modello 3D (STL/OBJ) in parti tagliate al laser con 7 tecniche di costruzione: strati impilati con spine e anelli cavi, griglia a incastro, fette radiali multiasse, nervature curve con rami, pannelli piegati e nervature angolari, targhe da parete e reticolo a fasce — con superficie interattiva a 4 viste, curva di spaziatura variabile, test di incastro a 5 passi e anteprima 3D.",
+    "it": "Trasforma qualsiasi modello 3D (STL/OBJ) in parti tagliate al laser con 7 tecniche de costruzione: strati impilati con spine e anelli cavi, griglia a incastro, fette radiali multiasse, nervature curve con rami, pannelli piegati e nervature angolari, targhe da parete e reticolo a fasce — con superficie interattiva a 4 viste, curva di spaziatura variabile, test di incastro a 5 passi e anteprima 3D.",
     "pt-BR": "Transforma qualquer modelo 3D (STL/OBJ) em peças para corte a laser com 7 técnicas de construção: camadas empilhadas com cavilhas e anéis ocos, grade encaixada, fatias radiais multieixo, nervuras curvas com ramos, painéis dobrados e nervuras angulares, placas de parede e treliça de faixas — com superfície interativa de 4 vistas, curva de espaçamento variável, teste de encaixe em 5 passos e prévia 3D."
   },
   "author": "KizamuBeam",
@@ -43,7 +43,9 @@
         {
           "kind": "model3d",
           "param": "model",
-          "name": "name"
+          "name": "name",
+          "optional": true,
+          "action": "pickModel"
         }
       ],
       "fit": {
@@ -63,8 +65,24 @@
         "workArea"
       ],
       "dialog": {
-        "version": 6,
+        "version": 7,
         "actions": [
+          {
+            "id": "pickModel",
+            "label": "act.pickModel",
+            "title": "act.pickModel.title",
+            "inputs": [
+              "model3d"
+            ],
+            "store": "model",
+            "storeName": "name",
+            "showIf": {
+              "eq": [
+                "modelSource",
+                "imported"
+              ]
+            }
+          },
           {
             "id": "squareUp",
             "label": "act.squareUp",
@@ -130,6 +148,7 @@
             "label": "step.model",
             "items": [
               "modelSource",
+              "pickModel",
               "technique",
               "up",
               "size",
@@ -246,15 +265,15 @@
           "key": "modelSource",
           "type": "enum",
           "options": [
-            "auto",
             "torus",
             "sphere",
             "cube",
             "cylinder",
             "pyramid",
-            "cone"
+            "cone",
+            "imported"
           ],
-          "def": "auto"
+          "def": "torus"
         },
         {
           "key": "technique",
@@ -1321,7 +1340,6 @@
           "act.reset": "Reset interactive",
           "act.reset.title": "Clear custom spacing curve, dowels, axes, curves, and rotations",
           "modelSource": "3D model",
-          "modelSource.auto": "Imported model (default: Torus)",
           "modelSource.torus": "Torus",
           "modelSource.sphere": "Sphere",
           "modelSource.cube": "Cube",
@@ -1494,7 +1512,7 @@
           "msg.addedBranch": "Added curve branch #{n} — drag its handles onto a limb.",
           "msg.addedDowel": "Added dowel #{n} — drag it in the cross-section view.",
           "msg.resetDone": "Cleared interactive edits and rotations.",
-          "no-model": "Import or drop a 3D model (STL or OBJ) first.",
+          "no-model": "Click “Load 3D model …” to choose an STL or OBJ file, or drop one onto the workspace.",
           "size-small": "Model size must be at least 20 mm.",
           "thickness-small": "Material thickness must be at least 0.2 mm.",
           "slot-too-narrow": "Thickness + play is too narrow for a slot.",
@@ -1517,7 +1535,16 @@
           "low-coverage": "Generated parts cover only {pct}% of the model — add slices or check orientation.",
           "part-too-big": "{n} part(s) exceed the work area ({aw} × {ah} mm) — set “Split parts longer than” or reduce size.",
           "material-none": "The active layer has no material thickness — pick a layer with material or disable “Take from layer material”.",
-          "material-changed": "Layer material thickness ({thickness} mm) changed — toggle “Take from layer material” to update."
+          "material-changed": "Layer material thickness ({thickness} mm) changed — toggle “Take from layer material” to update.",
+          "modelSource.imported": "Imported model",
+          "act.pickModel": "Load 3D model …",
+          "act.pickModel.title": "Choose an STL or OBJ file from disk",
+          "msg.modelLoaded": "3D model loaded: {name}",
+          "model": "3D model",
+          "spacingData": "Spacing curve",
+          "dowelsData": "Dowel positions",
+          "axesData": "Radial axes",
+          "curvesData": "Curve sections"
         },
         "de": {
           "name": "3D-Slicer (7 Techniken)",
@@ -1550,7 +1577,6 @@
           "act.reset": "Zurücksetzen",
           "act.reset.title": "Setzt benutzerdefinierte Abstandskurve, Dübel, Achsen, Kurven und Drehungen zurück",
           "modelSource": "3D-Modell",
-          "modelSource.auto": "Importiertes Modell (Standard: Torus)",
           "modelSource.torus": "Torus",
           "modelSource.sphere": "Kugel",
           "modelSource.cube": "Würfel",
@@ -1723,7 +1749,7 @@
           "msg.addedBranch": "Kurvenzweig #{n} hinzugefügt — Griffe auf Bein/Arm/Schwanz ziehen.",
           "msg.addedDowel": "Dübel #{n} hinzugefügt — in der Querschnittsansicht verschieben.",
           "msg.resetDone": "Interaktive Anpassungen und Drehungen zurückgesetzt.",
-          "no-model": "Bitte zuerst ein 3D-Modell (STL oder OBJ) importieren oder auf die Arbeitsfläche ziehen.",
+          "no-model": "Bitte über „3D-Modell laden …“ eine STL- oder OBJ-Datei auswählen oder auf die Arbeitsfläche ziehen.",
           "size-small": "Die Modellgröße muss mindestens 20 mm betragen.",
           "thickness-small": "Die Materialstärke muss mindestens 0,2 mm betragen.",
           "slot-too-narrow": "Materialstärke + Steckspiel ist zu schmal für einen Schlitz.",
@@ -1746,7 +1772,16 @@
           "low-coverage": "Die Teile decken nur {pct} % des Modells ab — mehr Scheiben wählen oder Ausrichtung prüfen.",
           "part-too-big": "{n} Teil(e) sind größer als die Arbeitsfläche ({aw} × {ah} mm) — „Teile teilen ab“ setzen oder Größe verringern.",
           "material-none": "Der aktive Layer hat kein Material mit Stärke — anderen Layer wählen oder „Aus Layer-Material“ ausschalten.",
-          "material-changed": "Die Layer-Materialstärke ({thickness} mm) hat sich geändert — „Aus Layer-Material“ neu umschalten."
+          "material-changed": "Die Layer-Materialstärke ({thickness} mm) hat sich geändert — „Aus Layer-Material“ neu umschalten.",
+          "modelSource.imported": "Importiertes Modell",
+          "act.pickModel": "3D-Modell laden …",
+          "act.pickModel.title": "STL- oder OBJ-Datei über den Datei-Dialog auswählen",
+          "msg.modelLoaded": "3D-Modell geladen: {name}",
+          "model": "3D-Modell",
+          "spacingData": "Abstandskurve",
+          "dowelsData": "Dübelpositionen",
+          "axesData": "Radialachsen",
+          "curvesData": "Kurvenschnitte"
         },
         "es": {
           "name": "Cortador 3D (7 técnicas)",
@@ -1779,7 +1814,6 @@
           "act.reset": "Restablecer",
           "act.reset.title": "Borra la curva de espaciado, pasadores, ejes, curvas y rotaciones personalizadas",
           "modelSource": "Modelo 3D",
-          "modelSource.auto": "Modelo importado (por defecto: Toro)",
           "modelSource.torus": "Toro",
           "modelSource.sphere": "Esfera",
           "modelSource.cube": "Cubo",
@@ -1952,7 +1986,7 @@
           "msg.addedBranch": "Rama curva n.º {n} añadida — arrastra sus manejadores a una extremidad.",
           "msg.addedDowel": "Pasador n.º {n} añadido — arrástralo en la vista de sección.",
           "msg.resetDone": "Ajustes interactivos y rotaciones restablecidos.",
-          "no-model": "Importa o arrastra primero un modelo 3D (STL u OBJ).",
+          "no-model": "Haz clic en «Cargar modelo 3D …» para elegir un archivo STL u OBJ, o arrástralo al área de trabajo.",
           "size-small": "El tamaño del modelo debe ser de al menos 20 mm.",
           "thickness-small": "El grosor del material debe ser de al menos 0,2 mm.",
           "slot-too-narrow": "Grosor + holgura es demasiado estrecho para una ranura.",
@@ -1975,7 +2009,16 @@
           "low-coverage": "Las piezas cubren solo el {pct} % del modelo — añade rodajas o revisa la orientación.",
           "part-too-big": "{n} pieza(s) superan el área de trabajo ({aw} × {ah} mm) — usa «Dividir piezas mayores de» o reduce el tamaño.",
           "material-none": "La capa activa no tiene un material con grosor — elige otra capa o desactiva «Tomar del material de la capa».",
-          "material-changed": "El grosor del material de la capa ({thickness} mm) cambió — vuelve a activar «Tomar del material de la capa»."
+          "material-changed": "El grosor del material de la capa ({thickness} mm) cambió — vuelve a activar «Tomar del material de la capa».",
+          "modelSource.imported": "Modelo importado",
+          "act.pickModel": "Cargar modelo 3D …",
+          "act.pickModel.title": "Seleccionar un archivo STL u OBJ",
+          "msg.modelLoaded": "Modelo 3D cargado: {name}",
+          "model": "Modelo 3D",
+          "spacingData": "Curva de espaciado",
+          "dowelsData": "Posiciones de pasadores",
+          "axesData": "Ejes radiales",
+          "curvesData": "Secciones curvas"
         },
         "fr": {
           "name": "Trancheur 3D (7 techniques)",
@@ -2008,7 +2051,6 @@
           "act.reset": "Réinitialiser",
           "act.reset.title": "Efface courbe d’espacement, tourillons, axes, courbes et rotations personnalisés",
           "modelSource": "Modèle 3D",
-          "modelSource.auto": "Modèle importé (par défaut : Tore)",
           "modelSource.torus": "Tore",
           "modelSource.sphere": "Sphère",
           "modelSource.cube": "Cube",
@@ -2181,7 +2223,7 @@
           "msg.addedBranch": "Branche courbe n° {n} ajoutée — glissez ses poignées sur un membre.",
           "msg.addedDowel": "Tourillon n° {n} ajouté — glissez-le dans la vue de coupe.",
           "msg.resetDone": "Modifications interactives et rotations réinitialisées.",
-          "no-model": "Importez ou déposez d’abord un modèle 3D (STL ou OBJ).",
+          "no-model": "Cliquez sur « Charger un modèle 3D … » pour choisir un fichier STL ou OBJ, ou déposez-le sur la zone de travail.",
           "size-small": "La taille du modèle doit être d’au moins 20 mm.",
           "thickness-small": "L’épaisseur du matériau doit être d’au moins 0,2 mm.",
           "slot-too-narrow": "Épaisseur + jeu est trop étroit pour une fente.",
@@ -2204,7 +2246,16 @@
           "low-coverage": "Les pièces ne couvrent que {pct} % du modèle — ajoutez des tranches ou vérifiez l’orientation.",
           "part-too-big": "{n} pièce(s) dépassent la zone de travail ({aw} × {ah} mm) — activez « Couper les pièces au-delà de » ou réduisez la taille.",
           "material-none": "Le calque actif n’a pas d’épaisseur de matériau — choisissez un calque avec matériau ou désactivez « Reprendre du matériau du calque ».",
-          "material-changed": "L’épaisseur du matériau du calque ({thickness} mm) a changé — réactivez « Reprendre du matériau du calque »."
+          "material-changed": "L’épaisseur du matériau du calque ({thickness} mm) a changé — réactivez « Reprendre du matériau du calque ».",
+          "modelSource.imported": "Modèle importé",
+          "act.pickModel": "Charger un modèle 3D …",
+          "act.pickModel.title": "Sélectionner un fichier STL ou OBJ",
+          "msg.modelLoaded": "Modèle 3D chargé : {name}",
+          "model": "Modèle 3D",
+          "spacingData": "Courbe d’espacement",
+          "dowelsData": "Positions des tourillons",
+          "axesData": "Axes radiaux",
+          "curvesData": "Sections courbes"
         },
         "it": {
           "name": "Slicer 3D (7 tecniche)",
@@ -2237,7 +2288,6 @@
           "act.reset": "Ripristina",
           "act.reset.title": "Cancella curva di spaziatura, spine, assi, curve e rotazioni personalizzate",
           "modelSource": "Modello 3D",
-          "modelSource.auto": "Modello importato (predefinito: Toro)",
           "modelSource.torus": "Toro",
           "modelSource.sphere": "Sfera",
           "modelSource.cube": "Cubo",
@@ -2410,7 +2460,7 @@
           "msg.addedBranch": "Ramo curvo n. {n} aggiunto — trascina le maniglie su un’estremità.",
           "msg.addedDowel": "Spina n. {n} aggiunta — trascinala nella vista in sezione.",
           "msg.resetDone": "Modifiche interattive e rotazioni ripristinate.",
-          "no-model": "Importa o trascina prima un modello 3D (STL o OBJ).",
+          "no-model": "Fai clic su «Carica modello 3D …» per scegliere un file STL o OBJ, oppure trascinalo nell’area di lavoro.",
           "size-small": "La dimensione del modello deve essere almeno 20 mm.",
           "thickness-small": "Lo spessore del materiale deve essere almeno 0,2 mm.",
           "slot-too-narrow": "Spessore + gioco è troppo stretto per una fessura.",
@@ -2433,7 +2483,16 @@
           "low-coverage": "Le parti coprono solo il {pct}% del modello — aggiungi fette o controlla l’orientamento.",
           "part-too-big": "{n} parte/i superano l’area di lavoro ({aw} × {ah} mm) — usa «Dividi parti più lunghe di» o riduci le dimensioni.",
           "material-none": "Il layer attivo non ha uno spessore materiale — scegli un layer con materiale o disattiva «Prendi dal materiale del layer».",
-          "material-changed": "Lo spessore del materiale del layer ({thickness} mm) è cambiato — riattiva «Prendi dal materiale del layer»."
+          "material-changed": "Lo spessore del materiale del layer ({thickness} mm) è cambiato — riattiva «Prendi dal materiale del layer».",
+          "modelSource.imported": "Modello importato",
+          "act.pickModel": "Carica modello 3D …",
+          "act.pickModel.title": "Seleziona un file STL o OBJ",
+          "msg.modelLoaded": "Modello 3D caricato: {name}",
+          "model": "Modello 3D",
+          "spacingData": "Curva di spaziatura",
+          "dowelsData": "Posizioni delle spine",
+          "axesData": "Assi radiali",
+          "curvesData": "Sezioni curve"
         },
         "pt-BR": {
           "name": "Fatiador 3D (7 técnicas)",
@@ -2466,7 +2525,6 @@
           "act.reset": "Redefinir",
           "act.reset.title": "Limpa curva de espaçamento, cavilhas, eixos, curvas e rotações personalizadas",
           "modelSource": "Modelo 3D",
-          "modelSource.auto": "Modelo importado (padrão: Toro)",
           "modelSource.torus": "Toro",
           "modelSource.sphere": "Esfera",
           "modelSource.cube": "Cubo",
@@ -2639,7 +2697,7 @@
           "msg.addedBranch": "Ramo curvo nº {n} adicionado — arraste as alças para um membro.",
           "msg.addedDowel": "Cavilha nº {n} adicionada — arraste na vista de corte.",
           "msg.resetDone": "Edições interativas e rotações redefinidas.",
-          "no-model": "Importe ou arraste primeiro um modelo 3D (STL ou OBJ).",
+          "no-model": "Clique em «Carregar modelo 3D …» para escolher um arquivo STL ou OBJ, ou arraste-o para a área de trabalho.",
           "size-small": "O tamanho do modelo deve ser de pelo menos 20 mm.",
           "thickness-small": "A espessura do material deve ser de pelo menos 0,2 mm.",
           "slot-too-narrow": "Espessura + folga é estreito demais para um rasgo.",
@@ -2662,7 +2720,16 @@
           "low-coverage": "As peças cobrem apenas {pct}% do modelo — adicione fatias ou verifique a orientação.",
           "part-too-big": "{n} peça(s) excedem a área de trabalho ({aw} × {ah} mm) — use «Dividir peças maiores que» ou reduza o tamanho.",
           "material-none": "A camada ativa não possui material com espessura — escolha outra camada ou desative «Usar material da camada».",
-          "material-changed": "A espessura do material da camada ({thickness} mm) mudou — reative «Usar material da camada»."
+          "material-changed": "A espessura do material da camada ({thickness} mm) mudou — reative «Usar material da camada».",
+          "modelSource.imported": "Modelo importado",
+          "act.pickModel": "Carregar modelo 3D …",
+          "act.pickModel.title": "Selecionar um arquivo STL ou OBJ",
+          "msg.modelLoaded": "Modelo 3D carregado: {name}",
+          "model": "Modelo 3D",
+          "spacingData": "Curva de espaçamento",
+          "dowelsData": "Posições das cavilhas",
+          "axesData": "Eixos radiais",
+          "curvesData": "Seções curvas"
         }
       }
     }

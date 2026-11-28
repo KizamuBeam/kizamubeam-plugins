@@ -369,23 +369,30 @@ function defaults(overrides = {}) {
 // 1. Manifest & KizamuBeam v6 Contract Validation
 // =========================================================================
 
-test('manifest conforms strictly to KizamuBeam v6 plugin contract', () => {
+test('manifest conforms strictly to KizamuBeam v7 plugin contract', () => {
   assert.equal(manifest.format, 'kizamubeam-pack');
   assert.equal(manifest.formatVersion, 2);
   assert.equal(spec.type, 'generator');
   assert.equal(spec.kind, 'assembly');
   assert.equal(spec.api, 1);
-  assert.equal(spec.dialog.version, 6);
+  assert.equal(spec.dialog.version, 7);
   assert.ok(spec.params.length <= 100, `too many params: ${spec.params.length}`);
   assert.ok(spec.dialog.steps.length >= 2 && spec.dialog.steps.length <= 8);
   assert.ok(spec.dialog.surface.views.length <= 6);
   assert.ok(spec.dialog.actions.length <= 8);
 
-  // Inputs reference valid model3d resource param
+  // Inputs reference valid model3d resource param, optional: true so toolbox opens dialog directly
   assert.equal(spec.inputs[0].kind, 'model3d');
+  assert.equal(spec.inputs[0].optional, true);
+  assert.equal(spec.inputs[0].action, 'pickModel');
   const modelParam = spec.params.find((p) => p.key === spec.inputs[0].param);
   assert.equal(modelParam?.type, 'data');
   assert.equal(modelParam?.resource, 'model3d');
+  const pickAct = spec.dialog.actions.find((a) => a.id === 'pickModel');
+  assert.deepEqual(pickAct?.inputs, ['model3d']);
+  assert.equal(pickAct?.store, 'model');
+  assert.equal(pickAct?.storeName, 'name');
+  assert.deepEqual(pickAct?.showIf, { eq: ['modelSource', 'imported'] });
 
   // Every step item is a valid non-data param, action, or 'surface', and appears at most once
   const known = new Set([
@@ -500,18 +507,18 @@ test('all 7 techniques generate valid parts, 3D poses, labels, info, and plan on
   plugin.resource({ kind: 'model3d', id: 'm-octa', data: octa.data });
 
   const techniques = [
-    { technique: 'stacked', model: 'm-sphere', name: 'sphere.stl', size: 100, thickness: 5, dowelType: 'dowel', dowelShape: 'hex', hideDowels: true },
-    { technique: 'stacked', model: 'm-sphere', name: 'sphere.stl', size: 100, thickness: 5, ringMode: true, ringWall: 10, dowelType: 'spacer', stackGap: 3 },
-    { technique: 'interlocked', model: 'm-sphere', name: 'sphere.stl', size: 120, countA: 5, countB: 4, gridAngle: 15 },
-    { technique: 'radial', model: 'm-sphere', name: 'sphere.stl', size: 120, radialCount: 8, radialRings: 3, centerHole: 8 },
-    { technique: 'curve', model: 'm-sphere', name: 'sphere.stl', size: 120, curveRibs: 8 },
-    { technique: 'folded', model: 'm-octa', name: 'octa.stl', size: 100, foldJoint: 'tab', foldLineStyle: 'perf' },
-    { technique: 'folded', model: 'm-sphere', name: 'sphere.stl', size: 100, foldJoint: 'laced', facetSize: 24 },
-    { technique: 'folded', model: 'm-octa', name: 'octa.stl', size: 100, foldJoint: 'rib', thickness: 3, windowInset: 4 },
-    { technique: 'plaque', model: 'm-sphere', name: 'sphere.stl', size: 120, plaqueLayout: 'parallel', plaqueShape: 'shield', plaqueCount: 6 },
-    { technique: 'plaque', model: 'm-sphere', name: 'sphere.stl', size: 120, plaqueLayout: 'crossed', plaqueShape: 'silhouette', plaqueCount: 5, plaqueCountB: 3, plaqueThickness: 6 },
-    { technique: 'plaque', model: 'm-sphere', name: 'sphere.stl', size: 120, plaqueLayout: 'radial', plaqueShape: 'circle', plaqueCount: 6 },
-    { technique: 'lattice', model: 'm-sphere', name: 'sphere.stl', size: 120, latticeAxes: 'xyz', latticeCount: 3, latticeWall: 10 },
+    { modelSource: 'imported', technique: 'stacked', model: 'm-sphere', name: 'sphere.stl', size: 100, thickness: 5, dowelType: 'dowel', dowelShape: 'hex', hideDowels: true },
+    { modelSource: 'imported', technique: 'stacked', model: 'm-sphere', name: 'sphere.stl', size: 100, thickness: 5, ringMode: true, ringWall: 10, dowelType: 'spacer', stackGap: 3 },
+    { modelSource: 'imported', technique: 'interlocked', model: 'm-sphere', name: 'sphere.stl', size: 120, countA: 5, countB: 4, gridAngle: 15 },
+    { modelSource: 'imported', technique: 'radial', model: 'm-sphere', name: 'sphere.stl', size: 120, radialCount: 8, radialRings: 3, centerHole: 8 },
+    { modelSource: 'imported', technique: 'curve', model: 'm-sphere', name: 'sphere.stl', size: 120, curveRibs: 8 },
+    { modelSource: 'imported', technique: 'folded', model: 'm-octa', name: 'octa.stl', size: 100, foldJoint: 'tab', foldLineStyle: 'perf' },
+    { modelSource: 'imported', technique: 'folded', model: 'm-sphere', name: 'sphere.stl', size: 100, foldJoint: 'laced', facetSize: 24 },
+    { modelSource: 'imported', technique: 'folded', model: 'm-octa', name: 'octa.stl', size: 100, foldJoint: 'rib', thickness: 3, windowInset: 4 },
+    { modelSource: 'imported', technique: 'plaque', model: 'm-sphere', name: 'sphere.stl', size: 120, plaqueLayout: 'parallel', plaqueShape: 'shield', plaqueCount: 6 },
+    { modelSource: 'imported', technique: 'plaque', model: 'm-sphere', name: 'sphere.stl', size: 120, plaqueLayout: 'crossed', plaqueShape: 'silhouette', plaqueCount: 5, plaqueCountB: 3, plaqueThickness: 6 },
+    { modelSource: 'imported', technique: 'plaque', model: 'm-sphere', name: 'sphere.stl', size: 120, plaqueLayout: 'radial', plaqueShape: 'circle', plaqueCount: 6 },
+    { modelSource: 'imported', technique: 'lattice', model: 'm-sphere', name: 'sphere.stl', size: 120, latticeAxes: 'xyz', latticeCount: 3, latticeWall: 10 },
   ];
 
   for (const cfg of techniques) {
@@ -561,7 +568,7 @@ test('4-view surface renders xz, yz, xy, spacing views and handles spacing/dowel
   const plugin = loadPlugin(mockHost);
   plugin.resource({ kind: 'model3d', id: 'm-sphere', data: sphere.data });
 
-  let p = defaults({ model: 'm-sphere', name: 'sphere.stl', technique: 'interlocked', size: 120 });
+  let p = defaults({ modelSource: 'imported', model: 'm-sphere', name: 'sphere.stl', technique: 'interlocked', size: 120 });
 
   // Render all 4 views
   for (const view of ['xz', 'yz', 'xy', 'spacing']) {
@@ -600,7 +607,7 @@ test('4-view surface renders xz, yz, xy, spacing views and handles spacing/dowel
   assert.equal(autoEv?.patch?.varySpacing, true);
 
   // Stacked custom dowel click in XY cross-section view
-  const pStack = defaults({ model: 'm-sphere', name: 'sphere.stl', technique: 'stacked', axis: 'z', dowelType: 'dowel' });
+  const pStack = defaults({ modelSource: 'imported', model: 'm-sphere', name: 'sphere.stl', technique: 'stacked', axis: 'z', dowelType: 'dowel' });
   const dwAdd = plugin.onSurface({
     event: { type: 'down', x: 10, y: -5 },
     surface: { view: 'xy', state: null, selected: {} },
@@ -610,19 +617,19 @@ test('4-view surface renders xz, yz, xy, spacing views and handles spacing/dowel
   assert.ok(JSON.parse(dwAdd.patch.dowelsData).length === 1);
 
   // Radial multi-axis via addItem -> emits SPINE!
-  const pRad = defaults({ model: 'm-sphere', name: 'sphere.stl', technique: 'radial', radialCount: 6, radialRings: 3 });
+  const pRad = defaults({ modelSource: 'imported', model: 'm-sphere', name: 'sphere.stl', technique: 'radial', radialCount: 6, radialRings: 3 });
   const axAdd = plugin.onEvent({ action: 'addItem', params: pRad, inputs: {} });
   const resMultiRad = plugin.generate({ ...pRad, ...axAdd.patch });
   assert.ok(resMultiRad.parts.some((x) => x.key === 'SPINE'), 'multi-axis radial should emit connecting SPINE');
 
   // Curve branch via addItem -> produces body + branch parts!
-  const pCurve = defaults({ model: 'm-sphere', name: 'sphere.stl', technique: 'curve', curveRibs: 6 });
+  const pCurve = defaults({ modelSource: 'imported', model: 'm-sphere', name: 'sphere.stl', technique: 'curve', curveRibs: 6 });
   const brAdd = plugin.onEvent({ action: 'addItem', params: pCurve, inputs: {} });
   const resBranch = plugin.generate({ ...pCurve, ...brAdd.patch });
   assert.ok(resBranch.parts.some((x) => x.key.startsWith('B1-')), 'curve should emit body parts');
 
   // Plaque sink drag in YZ view (plaqueBack = front)
-  const pPlaque = defaults({ model: 'm-sphere', name: 'sphere.stl', technique: 'plaque', plaqueBack: 'front', plaqueSink: 10 });
+  const pPlaque = defaults({ modelSource: 'imported', model: 'm-sphere', name: 'sphere.stl', technique: 'plaque', plaqueBack: 'front', plaqueSink: 10 });
   const plDown = plugin.onSurface({ event: { type: 'down', x: 0, y: 0, hit: 'plaque:sink' }, surface: { view: 'yz', state: null, selected: {} }, params: pPlaque });
   const plMove = plugin.onSurface({ event: { type: 'move', x: 25, y: 0, drag: true }, surface: { view: 'yz', state: plDown.state, selected: {} }, params: pPlaque });
   assert.ok(typeof plMove?.patch?.plaqueSink === 'number' && plMove.patch.plaqueSink !== 10);
@@ -642,13 +649,13 @@ test('material calibration sync, 5-step fit test on page 2, square-up, thick-fol
   plugin.resource({ kind: 'model3d', id: 'm-tilt', data: tiltedBox.data });
 
   // Material sync via onChange
-  const matChange = plugin.onChange({ key: 'fromMaterial', old: false, params: defaults({ model: 'm-tilt', fromMaterial: true }) });
+  const matChange = plugin.onChange({ key: 'fromMaterial', old: false, params: defaults({ modelSource: 'imported', model: 'm-tilt', fromMaterial: true }) });
   assert.equal(matChange?.patch?.thickness, 4.1);
   assert.equal(matChange?.patch?.kerf, 0.18);
   assert.equal(matChange?.patch?.play, -0.06);
 
   // Tilt detection + squareUp action
-  const pTilted = defaults({ model: 'm-tilt', name: 'box.stl', technique: 'stacked', thickness: 5, size: 100 });
+  const pTilted = defaults({ modelSource: 'imported', model: 'm-tilt', name: 'box.stl', technique: 'stacked', thickness: 5, size: 100 });
   const issues = plugin.validate(pTilted);
   assert.ok(issues.some((i) => i.code === 'mesh-tilted'), 'should warn about 9° tilted boxy mesh');
 
@@ -656,11 +663,11 @@ test('material calibration sync, 5-step fit test on page 2, square-up, thick-fol
   assert.ok(sq?.patch && (Math.abs(sq.patch.rotX) > 1 || Math.abs(sq.patch.rotY) > 1), 'squareUp should return rotation correction');
 
   // Thick-sheet warning for folded tab mode
-  const foldIssues = plugin.validate(defaults({ model: 'm-tilt', name: 'box.stl', technique: 'folded', foldJoint: 'tab', thickness: 3 }));
+  const foldIssues = plugin.validate(defaults({ modelSource: 'imported', model: 'm-tilt', name: 'box.stl', technique: 'folded', foldJoint: 'tab', thickness: 3 }));
   assert.ok(foldIssues.some((i) => i.code === 'fold-sheet-thick'), 'should warn when folding 3mm thick sheet');
 
   // 5-step Fit-Test + Puzzle Mode
-  const pFit = defaults({ model: 'm-tilt', name: 'box.stl', technique: 'interlocked', size: 100, fitTest: true, fitStep: 0.05, puzzleMode: true, planSheet: true });
+  const pFit = defaults({ modelSource: 'imported', model: 'm-tilt', name: 'box.stl', technique: 'interlocked', size: 100, fitTest: true, fitStep: 0.05, puzzleMode: true, planSheet: true });
   const res1 = plugin.generate(pFit);
   const res2 = plugin.generate(pFit);
 
@@ -685,7 +692,7 @@ test('every enum option and bool toggle executes cleanly without errors', () => 
   const plugin = loadPlugin(mockHost);
   plugin.resource({ kind: 'model3d', id: 'm-octa', data: octa.data });
 
-  const base = defaults({ model: 'm-octa', name: 'octa.stl', size: 90 });
+  const base = defaults({ modelSource: 'imported', model: 'm-octa', name: 'octa.stl', size: 90 });
 
   for (const param of spec.params) {
     if (param.type === 'enum') {
@@ -712,11 +719,11 @@ test('every enum option and bool toggle executes cleanly without errors', () => 
 });
 
 // =========================================================================
-// 6. Bundled Standard 3D Models (Cube, Cylinder, Torus, Pyramid, Cone)
+// 6. Bundled Standard 3D Models (Torus, Sphere, Cube, Cylinder, Pyramid, Cone) & In-Dialog Picker
 // =========================================================================
 
-test('all 5 built-in 3D models work standalone without imported STL across all 7 techniques', () => {
-  assert.equal(manifest.version, '1.1.0');
+test('all 6 built-in 3D models work standalone without imported STL across all 7 techniques', () => {
+  assert.equal(manifest.version, '1.2.0');
   const mockHost = createMockHost();
   // Ensure built-in models never call host.slice (which only knows imported model3d resources)
   const origSlice = mockHost.slice;
@@ -727,8 +734,9 @@ test('all 5 built-in 3D models work standalone without imported STL across all 7
   };
   const plugin = loadPlugin(mockHost);
 
-  // Opening directly from toolbox (model = '', modelSource = 'auto') defaults cleanly to built-in torus!
+  // Opening directly from toolbox (model = '', modelSource = 'torus') defaults cleanly to built-in torus!
   const pDefault = defaults();
+  assert.equal(pDefault.modelSource, 'torus');
   assert.equal(plugin.validate(pDefault).filter((i) => i.level === 'error').length, 0);
   const resDef = plugin.generate(pDefault);
   assert.ok(resDef.parts.length >= 4, 'default torus should generate interlocked parts');
@@ -768,12 +776,19 @@ test('all 5 built-in 3D models work standalone without imported STL across all 7
   assert.equal(hostSliceCalls, 0, 'built-in models must never call host.slice');
 });
 
-test('unloaded imported model id reports friendly error cleanly without crashing', () => {
+test('imported model mode prompts cleanly when empty and pickModel action switches to imported', () => {
   const mockHost = createMockHost();
   const plugin = loadPlugin(mockHost);
-  const p = defaults({ model: 'not-yet-restored', modelSource: 'auto' });
-  const issues = plugin.validate(p);
+  const pEmpty = defaults({ modelSource: 'imported', model: '' });
+  const issues = plugin.validate(pEmpty);
   assert.equal(issues.length, 1);
   assert.equal(issues[0].code, 'no-model');
+  assert.equal(issues[0].key, 'modelSource');
   assert.equal(issues[0].level, 'error');
+
+  // Clicking pickModel (or dropping an STL via inputs.action) patches modelSource = 'imported' and reports loaded filename
+  const ev = plugin.onEvent({ action: 'pickModel', params: defaults({ model: 'm-1', name: 'vase' }), inputs: { model: { name: 'vase' } } });
+  assert.equal(ev?.patch?.modelSource, 'imported');
+  assert.equal(ev?.message?.code, 'msg.modelLoaded');
+  assert.equal(ev?.message?.values?.name, 'vase');
 });

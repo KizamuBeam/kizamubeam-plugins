@@ -8,7 +8,7 @@ export function modelCode(p: SlicerParams): string {
   if (p.codePrefix?.trim()) {
     return p.codePrefix.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
   }
-  if (p.modelSource && p.modelSource !== 'auto') {
+  if (p.modelSource && p.modelSource !== 'imported') {
     return builtinShortCode(p.modelSource);
   }
   const raw = (p.name || '').trim();
@@ -17,7 +17,7 @@ export function modelCode(p: SlicerParams): string {
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '');
   if (clean) return clean.slice(0, 4);
-  return p.model ? '' : builtinShortCode('torus');
+  return '';
 }
 
 /** Deterministic anonymized puzzle code for puzzle mode (A1..Z99) */

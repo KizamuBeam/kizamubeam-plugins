@@ -110,6 +110,8 @@ export interface EventInputs {
   image?: Image & { name: string };
   /** The calibrated camera image; it covers the bed (0 … bed.w × 0 … bed.h mm); empty = photo of the empty bed */
   camera?: Image & { bed: { w: number; h: number }; empty?: Image };
+  /** The 3D model file the user picked, name without extension (id in action.store; mesh arrives via resource()) */
+  model?: { name: string };
 }
 /** Bytes of an image: RGBA (4 per pixel) for action inputs, one per pixel for Gray, row by row */
 export function pixels(img: Image): Uint8Array {

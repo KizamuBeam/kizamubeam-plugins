@@ -2,7 +2,7 @@ import type { Issue, Part, Pose, Pt, SubPath, Text, V3 } from '../../../sdk/ts';
 
 export type Technique = 'stacked' | 'interlocked' | 'radial' | 'curve' | 'folded' | 'plaque' | 'lattice';
 export type BuiltinModel = 'torus' | 'sphere' | 'cube' | 'cylinder' | 'pyramid' | 'cone';
-export type ModelSource = 'auto' | BuiltinModel;
+export type ModelSource = BuiltinModel | 'imported';
 export type Axis3 = 'x' | 'y' | 'z';
 export type Face6 = 'bottom' | 'top' | 'front' | 'back' | 'left' | 'right';
 export type StackSample = 'mid' | 'outer' | 'inner';
