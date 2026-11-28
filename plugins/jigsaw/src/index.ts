@@ -1,163 +1,281 @@
-// Jigsaw puzzle generator (#307): a grid of interlocking pieces, one cut line per grid line so no edge is cut
-// twice, an outer border with optional rounded corners, an optional frame and piece numbers to engrave.
-// The same seed always gives the same puzzle.
-import { definePlugin, mm, random, roundedRect, strokeText, type Issue, type Node, type Part, type SubPath } from '../../../sdk/ts';
+// Jigsaw puzzle generator (#307 + multi-shape & unique-piece extension):
+// Interlocking wooden puzzles in 8 shapes (rectangle, hexagon, circle, oval, triangle, octagon, star, heart),
+// single continuous shared cut lines (zero double cuts), rotation-invariant unique piece geometry,
+// matching outer frame, optional solid backing tray, optional multi-page material split, 3D poses, and piece numbers.
+import { definePlugin, mm, random, strokeText, type Issue, type Part, type Pose, type SubPath, type Text } from '../../../sdk/ts';
+import { chainInternalEdges } from './chaining';
+import { buildHeartLayout } from './layoutHeart';
+import { buildHexLayout } from './layoutHex';
+import { buildRadialLayout } from './layoutRadial';
+import { buildRectLayout } from './layoutRect';
+import { buildStarLayout, buildTriangleLayout } from './layoutTri';
+import { buildShapeContour, shapeDimensions } from './shapes';
+import type { BoardShape, P, PuzzleLayout } from './types';
+import { ensureUniquePieces, evaluateUniqueness } from './uniqueness';
 
-interface P {
-  [k: string]: number | string | boolean;
-  width: number;
-  height: number;
-  cols: number;
-  rows: number;
-  seed: number;
-  tab: number;
-  jitter: number;
-  shape: string;
-  corner: number;
-  frame: boolean;
-  frameWidth: number;
-  numbers: boolean;
-  numberSize: number;
+const SQRT3 = Math.sqrt(3);
+
+function flatPose(z: number): Pose {
+  return { o: [0, 0, z], u: [1, 0, 0], v: [0, -1, 0], n: [0, 0, 1] };
 }
 
-type V = [number, number];
-/** One tab node in edge coordinates: u along the edge (mm), v across it (mm), with handles */
-interface TabNode {
-  p: V;
-  cin?: V;
-  cout?: V;
-}
-
-/** Tab outline from u = c - w … c + w on an edge, height h, as nodes in edge coordinates (v > 0 = tab side) */
-function tabNodes(shape: string, c: number, w: number, h: number): TabNode[] {
-  if (shape === 'square') {
-    const n = w * 0.3, s = w * 0.5;
-    return [{ p: [c - n, 0] }, { p: [c - n, h * 0.35] }, { p: [c - s, h * 0.35] }, { p: [c - s, h] }, { p: [c + s, h] }, { p: [c + s, h * 0.35] }, { p: [c + n, h * 0.35] }, { p: [c + n, 0] }];
+function estimateMinCell(p: P): { cell: number; countKey: string } {
+  switch (p.boardShape as BoardShape) {
+    case 'rect':
+      return { cell: Math.min(p.width / p.cols, p.height / p.rows), countKey: 'cols' };
+    case 'hexagon':
+      return { cell: p.width / (2 * p.rings + 1), countKey: 'rings' };
+    case 'circle': {
+      const dr = p.width / (2 * (p.rings + 1));
+      return { cell: Math.min(dr, (2 * Math.PI * dr) / 6), countKey: 'rings' };
+    }
+    case 'oval': {
+      const dr = Math.min(p.width, p.height) / (2 * (p.rings + 1));
+      return { cell: Math.min(dr, (2 * Math.PI * dr) / 6), countKey: 'rings' };
+    }
+    case 'octagon': {
+      const dr = p.width / (2 * (p.rings + 1));
+      const minArc = 2 * dr * Math.tan(Math.PI / 8);
+      return { cell: Math.min(dr, minArc), countKey: 'rings' };
+    }
+    case 'triangle':
+      return { cell: ((p.width / p.triRows) * SQRT3) / 3, countKey: 'triRows' };
+    case 'star':
+      return { cell: p.width / (6 * p.starRings), countKey: 'starRings' };
+    case 'heart':
+      return { cell: p.width / p.cols, countKey: 'cols' };
   }
-  if (shape === 'round') {
-    // A neck and a round head built from four quarter arcs
-    const r = Math.min(w * 0.45, h * 0.5), n = r * 0.55, cy = h - r, k = r * 0.5523;
-    return [
-      { p: [c - n, 0], cout: [c - n, cy * 0.5] },
-      { p: [c - r, cy], cin: [c - r, cy - k], cout: [c - r, cy + k] },
-      { p: [c, cy + r], cin: [c - k, cy + r], cout: [c + k, cy + r] },
-      { p: [c + r, cy], cin: [c + r, cy + k], cout: [c + r, cy - k] },
-      { p: [c + n, 0], cin: [c + n, cy * 0.5] },
-    ];
-  }
-  // classic: narrow neck, wide head
-  return [
-    { p: [c - w * 0.25, 0], cout: [c - w * 0.15, h * 0.3] },
-    { p: [c - w * 0.5, h * 0.6], cin: [c - w * 0.6, h * 0.3], cout: [c - w * 0.4, h * 0.95] },
-    { p: [c, h], cin: [c - w * 0.3, h], cout: [c + w * 0.3, h] },
-    { p: [c + w * 0.5, h * 0.6], cin: [c + w * 0.4, h * 0.95], cout: [c + w * 0.6, h * 0.3] },
-    { p: [c + w * 0.25, 0], cin: [c + w * 0.15, h * 0.3] },
-  ];
 }
 
-const pt = ([x, y]: V) => ({ x, y });
+function supportsCorner(shape: BoardShape): boolean {
+  return shape === 'rect' || shape === 'hexagon' || shape === 'triangle' || shape === 'octagon';
+}
+
+function maxCornerRadius(p: P): number {
+  const { w, h } = shapeDimensions(p);
+  switch (p.boardShape as BoardShape) {
+    case 'rect':
+      return Math.min(w, h) / 4;
+    case 'hexagon': {
+      // Half side length of flat-top hex is w / 4; corner fillet tangent d = r / sqrt(3) <= w / 4 * 0.9
+      return (w / 4) * SQRT3 * 0.45;
+    }
+    case 'octagon': {
+      const side = w * Math.tan(Math.PI / 8);
+      return (side * 0.45) * Math.tan((3 * Math.PI) / 8);
+    }
+    case 'triangle': {
+      // Tangent d = r * sqrt(3) <= w * 0.45
+      return (w * 0.45) / SQRT3;
+    }
+    default:
+      return 0;
+  }
+}
+
+function subBBox(s: SubPath): { minX: number; maxX: number; minY: number; maxY: number; w: number; h: number } {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  const expand = (x: number, y: number) => {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  };
+  const n = s.nodes.length;
+  const segs = s.closed ? n : n - 1;
+  for (let i = 0; i < segs; i++) {
+    const a = s.nodes[i];
+    const b = s.nodes[(i + 1) % n];
+    expand(a.x, a.y);
+    if (!a.cout && !b.cin) continue;
+    const c1 = a.cout ?? a;
+    const c2 = b.cin ?? b;
+    for (let k = 1; k < 8; k++) {
+      const t = k / 8;
+      const mt = 1 - t;
+      const x = mt * mt * mt * a.x + 3 * mt * mt * t * c1.x + 3 * mt * t * t * c2.x + t * t * t * b.x;
+      const y = mt * mt * mt * a.y + 3 * mt * mt * t * c1.y + 3 * mt * t * t * c2.y + t * t * t * b.y;
+      expand(x, y);
+    }
+  }
+  if (n > 0) expand(s.nodes[n - 1].x, s.nodes[n - 1].y);
+  return { minX, maxX, minY, maxY, w: maxX - minX, h: maxY - minY };
+}
+
+function buildLayout(p: P, rnd: () => number): PuzzleLayout {
+  switch (p.boardShape as BoardShape) {
+    case 'rect': {
+      const legacy = !p.uniquePieces && p.shape !== 'mixed';
+      return buildRectLayout(p, rnd, legacy);
+    }
+    case 'hexagon':
+      return buildHexLayout(p, rnd);
+    case 'circle':
+    case 'oval':
+    case 'octagon':
+      return buildRadialLayout(p, rnd);
+    case 'triangle':
+      return buildTriangleLayout(p, rnd);
+    case 'star':
+      return buildStarLayout(p, rnd);
+    case 'heart':
+      return buildHeartLayout(p, rnd);
+  }
+}
 
 definePlugin<P>({
+  migrate({ params, from }) {
+    if (from < 2) {
+      return {
+        boardShape: 'rect',
+        rings: 4,
+        triRows: 6,
+        starRings: 2,
+        uniquePieces: false,
+        frameClearance: 0.1,
+        backing: false,
+        separateFramePage: false,
+        ...params,
+      };
+    }
+    return params;
+  },
+
   validate(p) {
     const out: Issue[] = [];
-    const cell = Math.min(p.width / p.cols, p.height / p.rows);
-    if (cell < 8) out.push({ key: 'cols', level: 'error', code: 'pieces-too-small', values: { min: 8 } });
-    if (p.corner * 2 > Math.min(p.width, p.height) / 2) out.push({ key: 'corner', level: 'error', code: 'corner-too-large' });
-    if (p.numbers && p.numberSize > cell * 0.3) out.push({ key: 'numberSize', level: 'warn', code: 'numbers-large' });
-    if (p.corner > cell * 0.6) out.push({ key: 'corner', level: 'warn', code: 'corner-cuts-pieces' });
+    const { cell, countKey } = estimateMinCell(p);
+    if (cell < 8) {
+      out.push({ key: countKey, level: 'error', code: 'pieces-too-small', values: { min: 8 } });
+    }
+    if (supportsCorner(p.boardShape) && p.corner > 0) {
+      const maxR = maxCornerRadius(p);
+      if (p.corner > maxR) {
+        out.push({ key: 'corner', level: 'error', code: 'corner-too-large' });
+      } else if (p.corner > cell * 0.6) {
+        out.push({ key: 'corner', level: 'warn', code: 'corner-cuts-pieces' });
+      }
+    }
+    if (p.boardShape === 'oval') {
+      const ratio = Math.max(p.width, p.height) / Math.max(1, Math.min(p.width, p.height));
+      if (ratio > 3.5) {
+        out.push({ key: 'height', level: 'warn', code: 'oval-stretched' });
+      }
+    }
+    if (p.numbers && p.numberSize > cell * 0.32) {
+      out.push({ key: 'numberSize', level: 'warn', code: 'numbers-large' });
+    }
     return out;
   },
+
   generate(p) {
-    const W = p.width, H = p.height, cols = p.cols, rows = p.rows;
-    const cw = W / cols, ch = H / rows;
-    const cell = Math.min(cw, ch);
     const rnd = random(p.seed);
-    const j = p.jitter / 100;
-    // Grid corners; inner ones move a little with the jitter so the pieces are less regular
-    const grid: V[][] = [];
-    for (let r = 0; r <= rows; r++) {
-      const line: V[] = [];
-      for (let c = 0; c <= cols; c++) {
-        // A corner on the border only slides along it
-        const dx = c > 0 && c < cols ? (rnd() - 0.5) * j * 0.2 * cw : 0;
-        const dy = r > 0 && r < rows ? (rnd() - 0.5) * j * 0.2 * ch : 0;
-        line.push([-W / 2 + c * cw + dx, -H / 2 + r * ch + dy]);
-      }
-      grid.push(line);
-    }
-    const tabW = (cell * p.tab) / 100;
-    /** Nodes of one edge from a to b with a tab (without the end point b) */
-    const edge = (a: V, b: V): Node[] => {
-      const ex = b[0] - a[0], ey = b[1] - a[1];
-      const L = Math.hypot(ex, ey);
-      const ux = ex / L, uy = ey / L;
-      const side = rnd() < 0.5 ? 1 : -1;
-      const c = L * (0.5 + (rnd() - 0.5) * j * 0.3);
-      const w = tabW * (1 + (rnd() - 0.5) * j * 0.3);
-      const h = tabW * 0.8 * (1 + (rnd() - 0.5) * j * 0.3);
-      const map = ([u, v]: V): V => [a[0] + ux * u - uy * v * side, a[1] + uy * u + ux * v * side];
-      const nodes: Node[] = [{ ...pt(a) }];
-      for (const n of tabNodes(p.shape, c, w, h)) {
-        const node: Node = pt(map(n.p));
-        if (n.cin) node.cin = pt(map(n.cin));
-        if (n.cout) node.cout = pt(map(n.cout));
-        nodes.push(node);
-      }
-      return nodes;
-    };
-    const subs: SubPath[] = [roundedRect(W, H, p.corner)];
-    // Inner grid lines, one open path each: rows of horizontal edges, then columns of vertical edges
-    for (let r = 1; r < rows; r++) {
-      const nodes: Node[] = [];
-      for (let c = 0; c < cols; c++) nodes.push(...edge(grid[r][c], grid[r][c + 1]));
-      nodes.push(pt(grid[r][cols]));
-      subs.push({ closed: false, nodes });
-    }
-    for (let c = 1; c < cols; c++) {
-      const nodes: Node[] = [];
-      for (let r = 0; r < rows; r++) nodes.push(...edge(grid[r][c], grid[r + 1][c]));
-      nodes.push(pt(grid[rows][c]));
-      subs.push({ closed: false, nodes });
-    }
-    const puzzle: Part = { key: 'puzzle', subs, at: { x: 0, y: 0 } };
+    const layout = buildLayout(p, rnd);
+
+    const uniq = p.uniquePieces
+      ? ensureUniquePieces(layout.pieces, layout.edges, p.shape, p.jitter, rnd)
+      : evaluateUniqueness(layout.pieces, layout.edges);
+
+    const internalSubs = chainInternalEdges(layout.edges);
+    const subs: SubPath[] = [layout.outer, ...internalSubs];
+
+    const puzzle: Part = { key: 'puzzle', subs, at: { x: 0, y: 0 }, page: 0 };
     if (p.numbers) {
       const marks: SubPath[] = [];
-      for (let r = 0; r < rows; r++)
-        for (let c = 0; c < cols; c++) {
-          const q = [grid[r][c], grid[r][c + 1], grid[r + 1][c], grid[r + 1][c + 1]];
-          const x = q.reduce((s, v) => s + v[0], 0) / 4, y = q.reduce((s, v) => s + v[1], 0) / 4;
-          marks.push(...strokeText(String(r * cols + c + 1), p.numberSize, { x, y, align: 'center', valign: 'middle' }));
-        }
+      for (let i = 0; i < layout.pieces.length; i++) {
+        const [x, y] = layout.pieces[i].center;
+        marks.push(...strokeText(String(i + 1), p.numberSize, { x, y, align: 'center', valign: 'middle' }));
+      }
       puzzle.marks = marks;
     }
+
     const parts: Part[] = [puzzle];
+    const poses: Record<string, Pose> = {};
+    const gap = 10;
+    const puzzleBox = subBBox(layout.outer);
+
     if (p.frame) {
-      const f = p.frameWidth;
-      parts.push({ key: 'frame', subs: [roundedRect(W + 2 * f, H + 2 * f, p.corner > 0 ? p.corner + f : 0), roundedRect(W + 0.2, H + 0.2, p.corner)], at: { x: W + f + 10, y: 0 } });
+      const frameOuter = buildShapeContour(p, p.frameWidth);
+      const frameInner = buildShapeContour(p, p.frameClearance);
+      const frameBox = subBBox(frameOuter);
+      const framePage = p.separateFramePage ? 1 : 0;
+      const frameX = framePage === 0 ? puzzleBox.maxX - frameBox.minX + gap : 0;
+
+      parts.push({
+        key: 'frame',
+        subs: [frameOuter, frameInner],
+        at: { x: frameX, y: 0 },
+        page: framePage,
+      });
+
+      if (p.backing) {
+        const backOuter = buildShapeContour(p, p.frameWidth);
+        const backX = frameX + frameBox.w + gap;
+        parts.push({
+          key: 'backing',
+          subs: [backOuter],
+          at: { x: backX, y: 0 },
+          page: framePage,
+        });
+        poses.backing = flatPose(0);
+        poses.puzzle = flatPose(3);
+        poses.frame = flatPose(3);
+      } else {
+        poses.puzzle = flatPose(0);
+        poses.frame = flatPose(0);
+      }
+    } else {
+      poses.puzzle = flatPose(0);
     }
-    const cut = subs.reduce((s, sp) => s + length(sp), 0);
+
+    const cut = parts.reduce((acc, part) => acc + part.subs.reduce((s, sp) => s + pathLength(sp), 0), 0);
+
+    const info: [Text, Text][] = [
+      ['pieces', String(layout.pieces.length)],
+      ['size', `${mm(layout.outerW)} × ${mm(layout.outerH)} mm`],
+      ['piece-size', layout.pieceSizeLabel],
+    ];
+    if (p.uniquePieces) {
+      info.push(['unique-pieces', `${uniq.unique} / ${uniq.total}`]);
+    }
+    info.push(['cut-length', `${mm(cut / 1000)} m`]);
+
+    const label: Text =
+      p.boardShape === 'rect'
+        ? { code: 'label', values: { cols: p.cols, rows: p.rows } }
+        : {
+            code: 'label.shaped',
+            values: {
+              shape: { code: `boardShape.${p.boardShape}` },
+              pieces: layout.pieces.length,
+            },
+          };
+
     return {
       parts,
-      info: [
-        ['pieces', String(cols * rows)],
-        ['piece-size', `${mm(cw)} × ${mm(ch)} mm`],
-        ['cut-length', `${mm(cut / 1000)} m`],
-      ],
+      info,
+      label,
+      poses: { poses },
     };
   },
 });
 
 /** Approximate length of a path (Bézier segments sampled) */
-function length(s: SubPath): number {
+function pathLength(s: SubPath): number {
   let sum = 0;
   const n = s.nodes.length;
   const segs = s.closed ? n : n - 1;
   for (let i = 0; i < segs; i++) {
-    const a = s.nodes[i], b = s.nodes[(i + 1) % n];
-    const c1 = a.cout ?? a, c2 = b.cin ?? b;
+    const a = s.nodes[i];
+    const b = s.nodes[(i + 1) % n];
+    const c1 = a.cout ?? a;
+    const c2 = b.cin ?? b;
     let prev = { x: a.x, y: a.y };
     for (let k = 1; k <= 8; k++) {
-      const t = k / 8, mt = 1 - t;
+      const t = k / 8;
+      const mt = 1 - t;
       const x = mt * mt * mt * a.x + 3 * mt * mt * t * c1.x + 3 * mt * t * t * c2.x + t * t * t * b.x;
       const y = mt * mt * mt * a.y + 3 * mt * mt * t * c1.y + 3 * mt * t * t * c2.y + t * t * t * b.y;
       sum += Math.hypot(x - prev.x, y - prev.y);
