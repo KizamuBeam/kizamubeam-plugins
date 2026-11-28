@@ -23,13 +23,13 @@ import { parseSpacingCurve, sampleAngles, samplePositions } from './spacing';
 import { modelCode, placePartLabel, puzzleCodeFor, singleStrokeLabel } from './labels';
 
 /** Back-plate frame where w points FROM the back plate OUTWARD through the relief */
-const FACE_FRAMES: Record<Face6, Frame3> = {
-  '-z': { u: [1, 0, 0], v: [0, -1, 0], w: [0, 0, 1] },
-  '+z': { u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, -1] },
-  '-y': { u: [1, 0, 0], v: [0, 0, -1], w: [0, 1, 0] },
-  '+y': { u: [-1, 0, 0], v: [0, 0, -1], w: [0, -1, 0] },
-  '-x': { u: [0, 1, 0], v: [0, 0, -1], w: [1, 0, 0] },
-  '+x': { u: [0, -1, 0], v: [0, 0, -1], w: [-1, 0, 0] },
+export const FACE_FRAMES: Record<Face6, Frame3> = {
+  bottom: { u: [1, 0, 0], v: [0, -1, 0], w: [0, 0, 1] },
+  top: { u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, -1] },
+  front: { u: [1, 0, 0], v: [0, 0, -1], w: [0, 1, 0] },
+  back: { u: [-1, 0, 0], v: [0, 0, -1], w: [0, -1, 0] },
+  left: { u: [0, 1, 0], v: [0, 0, -1], w: [1, 0, 0] },
+  right: { u: [0, -1, 0], v: [0, 0, -1], w: [-1, 0, 0] },
 };
 
 /**

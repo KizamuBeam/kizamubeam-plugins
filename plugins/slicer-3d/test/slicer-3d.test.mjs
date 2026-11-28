@@ -406,6 +406,44 @@ test('manifest conforms strictly to KizamuBeam v6 plugin contract', () => {
     assert.ok(used.has(k), `item "${k}" is not placed in any dialog step`);
   }
 
+  // Exact KizamuBeam src/plugins/manifest.ts regex validation (prevents installer rejections!)
+  const ID_RE = /^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$/;
+  const KEY_RE = /^[a-zA-Z][a-zA-Z0-9_]{0,40}$/;
+  const TEXT_KEY_RE = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,80}$/;
+  const LANG_RE = /^[a-z]{2,3}(?:-[A-Z]{2})?$/;
+
+  assert.match(manifest.id, ID_RE, `pack id invalid: ${manifest.id}`);
+  assert.match(spec.id, ID_RE, `plugin id invalid: ${spec.id}`);
+  for (const p of spec.params) {
+    assert.match(p.key, KEY_RE, `param key invalid: ${p.key}`);
+    if (p.type === 'enum') {
+      for (const opt of p.options) {
+        assert.match(opt, TEXT_KEY_RE, `enum option "${opt}" on param "${p.key}" violates TEXT_KEY_RE`);
+        assert.match(`${p.key}.${opt}`, TEXT_KEY_RE, `enum text key "${p.key}.${opt}" violates TEXT_KEY_RE`);
+      }
+      assert.ok(p.options.includes(p.def), `enum def "${p.def}" not in options of "${p.key}"`);
+    }
+  }
+  for (const a of spec.dialog.actions) {
+    assert.match(a.id, KEY_RE, `action id invalid: ${a.id}`);
+    assert.match(a.label, TEXT_KEY_RE, `action label key invalid: ${a.label}`);
+  }
+  for (const v of spec.dialog.surface.views) {
+    assert.match(v.id, KEY_RE, `view id invalid: ${v.id}`);
+    assert.match(v.label, TEXT_KEY_RE, `view label key invalid: ${v.label}`);
+  }
+  for (const st of spec.dialog.steps) {
+    assert.match(st.id, KEY_RE, `step id invalid: ${st.id}`);
+    assert.match(st.label, TEXT_KEY_RE, `step label key invalid: ${st.label}`);
+  }
+  for (const [lang, entries] of Object.entries(spec.texts)) {
+    assert.match(lang, LANG_RE, `invalid lang: ${lang}`);
+    for (const [k, v] of Object.entries(entries)) {
+      assert.match(k, TEXT_KEY_RE, `[${lang}] invalid text key: ${k}`);
+      assert.ok(typeof v === 'string' && v.length <= 400, `[${lang}] text "${k}" exceeds 400 chars`);
+    }
+  }
+
   // Ensure all 6 languages (en, de, es, fr, it, pt-BR) have 100% key parity across pack metadata and plugin texts
   const langs = ['en', 'de', 'es', 'fr', 'it', 'pt-BR'];
   const enKeys = Object.keys(spec.texts.en).sort();
@@ -583,8 +621,8 @@ test('4-view surface renders xz, yz, xy, spacing views and handles spacing/dowel
   const resBranch = plugin.generate({ ...pCurve, ...brAdd.patch });
   assert.ok(resBranch.parts.some((x) => x.key.startsWith('B1-')), 'curve should emit body parts');
 
-  // Plaque sink drag in YZ view (plaqueBack = -y)
-  const pPlaque = defaults({ model: 'm-sphere', name: 'sphere.stl', technique: 'plaque', plaqueBack: '-y', plaqueSink: 10 });
+  // Plaque sink drag in YZ view (plaqueBack = front)
+  const pPlaque = defaults({ model: 'm-sphere', name: 'sphere.stl', technique: 'plaque', plaqueBack: 'front', plaqueSink: 10 });
   const plDown = plugin.onSurface({ event: { type: 'down', x: 0, y: 0, hit: 'plaque:sink' }, surface: { view: 'yz', state: null, selected: {} }, params: pPlaque });
   const plMove = plugin.onSurface({ event: { type: 'move', x: 25, y: 0, drag: true }, surface: { view: 'yz', state: plDown.state, selected: {} }, params: pPlaque });
   assert.ok(typeof plMove?.patch?.plaqueSink === 'number' && plMove.patch.plaqueSink !== 10);

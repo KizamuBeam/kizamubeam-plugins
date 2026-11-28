@@ -2,7 +2,7 @@ import type { Issue, Part, Pose, Pt, SubPath, Text, V3 } from '../../../sdk/ts';
 
 export type Technique = 'stacked' | 'interlocked' | 'radial' | 'curve' | 'folded' | 'plaque' | 'lattice';
 export type Axis3 = 'x' | 'y' | 'z';
-export type Face6 = '-z' | '+z' | '-y' | '+y' | '-x' | '+x';
+export type Face6 = 'bottom' | 'top' | 'front' | 'back' | 'left' | 'right';
 export type StackSample = 'mid' | 'outer' | 'inner';
 export type DowelType = 'none' | 'dowel' | 'peg' | 'spacer';
 export type DowelShape = 'round' | 'square' | 'hex' | 'cross' | 'slot';
