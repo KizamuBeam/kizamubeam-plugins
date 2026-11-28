@@ -20,6 +20,9 @@ export function getBuiltinMesh(kind: BuiltinModel): Mesh {
     case 'torus':
       m = makeTorus(28, 16, 0.34, 0.16);
       break;
+    case 'sphere':
+      m = makeSphere(12, 24);
+      break;
     case 'pyramid':
       m = makeSquarePyramid();
       break;
@@ -40,6 +43,8 @@ export function builtinShortCode(kind: BuiltinModel): string {
       return 'CYLI';
     case 'torus':
       return 'TORU';
+    case 'sphere':
+      return 'SPHE';
     case 'pyramid':
       return 'PYRA';
     case 'cone':
@@ -154,6 +159,42 @@ function makeCone(segs: number): Mesh {
     tri.push(0, b0 + j, b0 + i);
     // Conical side face
     tri.push(b0 + i, b0 + j, 1);
+  }
+  return { pos: new Float32Array(pos), tri: new Uint32Array(tri) };
+}
+
+/** Watertight sphere (Kugel) with radius 0.5 and outward normals */
+function makeSphere(latSteps: number, lonSteps: number): Mesh {
+  const r = 0.5;
+  const pos: number[] = [0, 0, r]; // 0 = north pole
+  for (let i = 1; i < latSteps; i++) {
+    const phi = (Math.PI * i) / latSteps;
+    const sp = Math.sin(phi), cp = Math.cos(phi);
+    for (let j = 0; j < lonSteps; j++) {
+      const th = (2 * Math.PI * j) / lonSteps;
+      pos.push(r * sp * Math.cos(th), r * sp * Math.sin(th), r * cp);
+    }
+  }
+  const south = pos.length / 3;
+  pos.push(0, 0, -r);
+
+  const tri: number[] = [];
+  for (let j = 0; j < lonSteps; j++) {
+    const jn = (j + 1) % lonSteps;
+    tri.push(0, 1 + j, 1 + jn);
+  }
+  for (let i = 0; i < latSteps - 2; i++) {
+    const r0 = 1 + i * lonSteps;
+    const r1 = 1 + (i + 1) * lonSteps;
+    for (let j = 0; j < lonSteps; j++) {
+      const jn = (j + 1) % lonSteps;
+      tri.push(r0 + j, r1 + j, r1 + jn, r0 + j, r1 + jn, r0 + jn);
+    }
+  }
+  const lastRow = 1 + (latSteps - 2) * lonSteps;
+  for (let j = 0; j < lonSteps; j++) {
+    const jn = (j + 1) % lonSteps;
+    tri.push(lastRow + j, south, lastRow + jn);
   }
   return { pos: new Float32Array(pos), tri: new Uint32Array(tri) };
 }

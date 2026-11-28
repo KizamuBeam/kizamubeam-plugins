@@ -734,8 +734,8 @@ test('all 5 built-in 3D models work standalone without imported STL across all 7
   assert.ok(resDef.parts.length >= 4, 'default torus should generate interlocked parts');
   assert.equal(hostSliceCalls, 0, 'built-in model must not invoke host.slice');
 
-  // Test all 5 built-in models across all 7 techniques!
-  const models = ['cube', 'cylinder', 'torus', 'pyramid', 'cone'];
+  // Test all 6 built-in models across all 7 techniques!
+  const models = ['cube', 'cylinder', 'torus', 'sphere', 'pyramid', 'cone'];
   const techs = ['stacked', 'interlocked', 'radial', 'curve', 'folded', 'plaque', 'lattice'];
   for (const ms of models) {
     for (const tech of techs) {
