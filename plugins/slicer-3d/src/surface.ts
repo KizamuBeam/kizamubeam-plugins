@@ -11,6 +11,7 @@ import {
 import { parseDowels } from './tech-stacked';
 import { defaultRadialAxis, parseRadialAxes } from './tech-radial';
 import { parseCurveSections, suggestCurveSections, VIEW_BASIS } from './tech-curve';
+import { FACE_FRAMES } from './tech-plaque';
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
@@ -369,9 +370,7 @@ function drawOrthoView(
     });
   } else if (p.technique === 'plaque') {
     // Draw back plate plane line with a draggable handle to adjust plaqueSink!
-    const axChar = p.plaqueBack[1] as 'x' | 'y' | 'z';
-    const sign = p.plaqueBack[0] === '+' ? -1 : 1;
-    const wVec: V3 = axChar === 'x' ? [sign, 0, 0] : axChar === 'y' ? [0, sign, 0] : [0, 0, sign];
+    const wVec: V3 = (FACE_FRAMES[p.plaqueBack] ?? FACE_FRAMES.front).w;
     const [wMin] = worldRange(wm, wVec);
     const planePos = wMin + p.plaqueSink;
 
@@ -609,9 +608,7 @@ function handleOrthoEvent(
 
   if (ev.type === 'move' && ev.drag && st.drag) {
     if (st.drag.kind === 'plaque') {
-      const axChar = p.plaqueBack[1] as 'x' | 'y' | 'z';
-      const sign = p.plaqueBack[0] === '+' ? -1 : 1;
-      const wVec: V3 = axChar === 'x' ? [sign, 0, 0] : axChar === 'y' ? [0, sign, 0] : [0, 0, sign];
+      const wVec: V3 = (FACE_FRAMES[p.plaqueBack] ?? FACE_FRAMES.front).w;
       const [wMin, wMax] = worldRange(wm, wVec);
       let coord = wMin;
       if (Math.abs(v3dot(wVec, V.e1)) > 0.9) coord = ev.x * Math.sign(v3dot(wVec, V.e1));
