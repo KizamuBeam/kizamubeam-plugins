@@ -34,11 +34,14 @@ let cachedWorld: WorldModel | null = null;
 let cachedLayoutKey = '';
 let cachedLayout: TechniqueResult | null = null;
 
+const BUILTIN_SET = new Set<string>(['torus', 'sphere', 'cube', 'cylinder', 'pyramid', 'cone']);
+
 /** Determine which built-in model is active (null when using an imported STL/OBJ) */
 function activeBuiltin(p: SlicerParams): BuiltinModel | null {
-  const src = p.modelSource ?? 'auto';
-  if (src !== 'auto') return src;
-  // Auto mode: use imported 3D model when present; fall back to bundled torus when opened directly from toolbox
+  const src = p.modelSource as string | undefined;
+  if (src === 'imported') return null;
+  if (src && BUILTIN_SET.has(src)) return src as BuiltinModel;
+  // Backwards-compatible fallback for older saved projects without modelSource
   return p.model ? null : 'torus';
 }
 
@@ -114,7 +117,7 @@ function validateBasic(p: SlicerParams): Issue[] {
   const issues: Issue[] = [];
   const builtin = activeBuiltin(p);
   if (!builtin && (!p.model || !meshes.has(p.model))) {
-    issues.push({ key: 'model', level: 'error', code: 'no-model' });
+    issues.push({ key: 'modelSource', level: 'error', code: 'no-model' });
     return issues;
   }
   if (p.size < 20) issues.push({ key: 'size', level: 'error', code: 'size-small' });
@@ -189,7 +192,15 @@ definePlugin<SlicerParams>({
     return null;
   },
 
-  onEvent({ action, params: p, surface }): EventResult | null {
+  onEvent({ action, params: p, inputs, surface }): EventResult | null {
+    if (action === 'pickModel') {
+      const loadedName = inputs.model?.name || p.name || '3D';
+      return {
+        patch: { modelSource: 'imported' },
+        message: { code: 'msg.modelLoaded', values: { name: loadedName } },
+      };
+    }
+
     const wm = getWorld(p);
     if (!wm) return { message: { code: 'no-model' } };
 
