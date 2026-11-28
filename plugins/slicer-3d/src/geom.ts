@@ -65,7 +65,16 @@ export function frameFromNormal(wRaw: V3, ref?: V3): Frame3 {
 
 // ---- World model construction (matches KizamuBeam's worldOf + optional user rotation) ----
 
-export function buildWorldModel(id: string, m: Mesh, up: 'z' | 'y', size: number, rotX = 0, rotY = 0, rotZ = 0): WorldModel {
+export function buildWorldModel(
+  id: string,
+  m: Mesh,
+  up: 'z' | 'y',
+  size: number,
+  rotX = 0,
+  rotY = 0,
+  rotZ = 0,
+  isBuiltin = false,
+): WorldModel {
   const n = m.pos.length / 3;
   // Step 1: upright (same convention as KizamuBeam src/model3d/world.ts)
   // up === 'y' maps (x, y, z) -> (x, -z, y)
@@ -140,6 +149,7 @@ export function buildWorldModel(id: string, m: Mesh, up: 'z' | 'y', size: number
 
   return {
     id,
+    isBuiltin,
     pos,
     tri: m.tri,
     min: [rlo0, rlo1, rlo2],
@@ -153,7 +163,129 @@ export function buildWorldModel(id: string, m: Mesh, up: 'z' | 'y', size: number
 }
 
 /**
- * Slice the rotated WorldModel using native-speed host.slice() in any frame (u, v, w) defined in rotated world space!
+ * Exact in-plugin triangle-plane slicer for bundled procedural meshes (which are not registered in host.slice).
+ * Uses Simulation of Simplicity (perturbing vertices strictly off the plane) and normalizes loops via host.region
+ * so nested contours (like a torus cross-section) become exact holes.
+ */
+function sliceLocalMesh(
+  wm: WorldModel,
+  frame: Frame3,
+  heights: number[],
+  gap: number,
+): { min: V3; max: V3; layers: { region: Region; open: number }[] } {
+  const P = wm.pos;
+  const T = wm.tri;
+  const nv = P.length / 3;
+  const nt = T.length / 3;
+  const U = new Float64Array(nv);
+  const V = new Float64Array(nv);
+  const W = new Float64Array(nv);
+  let u0 = Infinity, v0 = Infinity, w0 = Infinity;
+  let u1 = -Infinity, v1 = -Infinity, w1 = -Infinity;
+
+  const fu0 = frame.u[0], fu1 = frame.u[1], fu2 = frame.u[2];
+  const fv0 = frame.v[0], fv1 = frame.v[1], fv2 = frame.v[2];
+  const fw0 = frame.w[0], fw1 = frame.w[1], fw2 = frame.w[2];
+
+  for (let i = 0; i < nv; i++) {
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+    const u = x * fu0 + y * fu1 + z * fu2;
+    const v = x * fv0 + y * fv1 + z * fv2;
+    const w = x * fw0 + y * fw1 + z * fw2;
+    U[i] = u;
+    V[i] = v;
+    W[i] = w;
+    if (u < u0) u0 = u; if (u > u1) u1 = u;
+    if (v < v0) v0 = v; if (v > v1) v1 = v;
+    if (w < w0) w0 = w; if (w > w1) w1 = w;
+  }
+
+  const D = new Float64Array(nv);
+  const layers = heights.map((h) => {
+    for (let i = 0; i < nv; i++) {
+      const d = W[i] - h;
+      D[i] = Math.abs(d) < 1e-5 ? 1e-5 : d;
+    }
+
+    const segs: [number, number, number, number][] = [];
+    for (let t = 0; t < nt; t++) {
+      const i0 = T[t * 3], i1 = T[t * 3 + 1], i2 = T[t * 3 + 2];
+      const d0 = D[i0], d1 = D[i1], d2 = D[i2];
+      const b0 = d0 < 0, b1 = d1 < 0, b2 = d2 < 0;
+      if (b0 === b1 && b1 === b2) continue;
+
+      let hx0 = 0, hy0 = 0, hx1 = 0, hy1 = 0, cnt = 0;
+      const checkEdge = (a: number, b: number, da: number, db: number) => {
+        if ((da < 0) !== (db < 0)) {
+          const f = da / (da - db);
+          const px = U[a] + (U[b] - U[a]) * f;
+          const py = V[a] + (V[b] - V[a]) * f;
+          if (cnt === 0) { hx0 = px; hy0 = py; cnt = 1; }
+          else { hx1 = px; hy1 = py; cnt = 2; }
+        }
+      };
+      checkEdge(i0, i1, d0, d1);
+      checkEdge(i1, i2, d1, d2);
+      if (cnt < 2) checkEdge(i2, i0, d2, d0);
+      if (cnt === 2 && Math.hypot(hx1 - hx0, hy1 - hy0) > 1e-6) {
+        segs.push([hx0, hy0, hx1, hy1]);
+      }
+    }
+
+    if (!segs.length) return { region: [] as Region, open: 0 };
+
+    const used = new Uint8Array(segs.length);
+    const loops: number[][] = [];
+    let open = 0;
+    const tol = Math.max(0.05, gap);
+
+    for (let i = 0; i < segs.length; i++) {
+      if (used[i]) continue;
+      used[i] = 1;
+      const chain: [number, number][] = [
+        [segs[i][0], segs[i][1]],
+        [segs[i][2], segs[i][3]],
+      ];
+      let grew = true;
+      while (grew) {
+        grew = false;
+        const tail = chain[chain.length - 1];
+        let bestJ = -1, bestFlip = false, bestD = tol;
+        for (let j = 0; j < segs.length; j++) {
+          if (used[j]) continue;
+          const s = segs[j];
+          const da = Math.hypot(s[0] - tail[0], s[1] - tail[1]);
+          if (da < bestD) { bestD = da; bestJ = j; bestFlip = false; }
+          const db = Math.hypot(s[2] - tail[0], s[3] - tail[1]);
+          if (db < bestD) { bestD = db; bestJ = j; bestFlip = true; }
+        }
+        if (bestJ >= 0) {
+          used[bestJ] = 1;
+          const s = segs[bestJ];
+          chain.push(bestFlip ? [s[0], s[1]] : [s[2], s[3]]);
+          grew = true;
+        }
+      }
+      const dClose = Math.hypot(chain[0][0] - chain[chain.length - 1][0], chain[0][1] - chain[chain.length - 1][1]);
+      if (dClose <= tol && chain.length >= 4) {
+        chain.pop();
+        loops.push(chain.flat());
+      } else if (chain.length >= 3) {
+        open++;
+        loops.push(chain.flat());
+      }
+    }
+
+    const reg = loops.length ? host.region({ op: 'loops', loops }) : [];
+    return { region: reg, open };
+  });
+
+  return { min: [u0, v0, w0], max: [u1, v1, w1], layers };
+}
+
+/**
+ * Slice the rotated WorldModel using native-speed host.slice() (or exact local slicer for built-in models)
+ * in any frame (u, v, w) defined in rotated world space!
  * Returns regions already translated into the rotated frame's (u, v) coordinates.
  */
 export function sliceWorld(
@@ -163,6 +295,10 @@ export function sliceWorld(
   heights: number[],
   gap = 0.5,
 ): { min: V3; max: V3; layers: { region: Region; open: number }[] } {
+  if (wm.isBuiltin) {
+    return sliceLocalMesh(wm, frame, heights, gap);
+  }
+
   // World relation: p_rot = R * (p_base - C) + C + (0, 0, zShift)
   // Let D = C + (0, 0, zShift) - R * C = [0, 0, zShift] + C - R * C
   // Then p_rot = R * p_base + D

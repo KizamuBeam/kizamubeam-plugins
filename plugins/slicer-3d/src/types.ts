@@ -1,6 +1,8 @@
 import type { Issue, Part, Pose, Pt, SubPath, Text, V3 } from '../../../sdk/ts';
 
 export type Technique = 'stacked' | 'interlocked' | 'radial' | 'curve' | 'folded' | 'plaque' | 'lattice';
+export type BuiltinModel = 'torus' | 'cube' | 'cylinder' | 'pyramid' | 'cone';
+export type ModelSource = 'auto' | BuiltinModel;
 export type Axis3 = 'x' | 'y' | 'z';
 export type Face6 = 'bottom' | 'top' | 'front' | 'back' | 'left' | 'right';
 export type StackSample = 'mid' | 'outer' | 'inner';
@@ -21,6 +23,7 @@ export interface SlicerParams {
   model: string;
   name: string;
   // Step 1: Model & Technique
+  modelSource: ModelSource;
   technique: Technique;
   up: 'z' | 'y';
   rotX: number;
@@ -200,6 +203,8 @@ export interface PlanSheet {
 
 export interface WorldModel {
   id: string;
+  /** True when using one of the bundled procedural 3D models (sliced in-plugin instead of host.slice) */
+  isBuiltin: boolean;
   /** Original mesh vertices transformed to upright + scaled + centered + rotated (X right, Y back, Z up, bottom at Z=0) */
   pos: Float32Array;
   tri: Uint32Array;

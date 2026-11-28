@@ -711,10 +711,67 @@ test('every enum option and bool toggle executes cleanly without errors', () => 
   }
 });
 
-test('missing model reports friendly error cleanly without crashing', () => {
+// =========================================================================
+// 6. Bundled Standard 3D Models (Cube, Cylinder, Torus, Pyramid, Cone)
+// =========================================================================
+
+test('all 5 built-in 3D models work standalone without imported STL across all 7 techniques', () => {
+  assert.equal(manifest.version, '1.1.0');
+  const mockHost = createMockHost();
+  // Ensure built-in models never call host.slice (which only knows imported model3d resources)
+  const origSlice = mockHost.slice;
+  let hostSliceCalls = 0;
+  mockHost.slice = (...args) => {
+    hostSliceCalls++;
+    return origSlice(...args);
+  };
+  const plugin = loadPlugin(mockHost);
+
+  // Opening directly from toolbox (model = '', modelSource = 'auto') defaults cleanly to built-in torus!
+  const pDefault = defaults();
+  assert.equal(plugin.validate(pDefault).filter((i) => i.level === 'error').length, 0);
+  const resDef = plugin.generate(pDefault);
+  assert.ok(resDef.parts.length >= 4, 'default torus should generate interlocked parts');
+  assert.equal(hostSliceCalls, 0, 'built-in model must not invoke host.slice');
+
+  // Test all 5 built-in models across all 7 techniques!
+  const models = ['cube', 'cylinder', 'torus', 'pyramid', 'cone'];
+  const techs = ['stacked', 'interlocked', 'radial', 'curve', 'folded', 'plaque', 'lattice'];
+  for (const ms of models) {
+    for (const tech of techs) {
+      const p = defaults({
+        modelSource: ms,
+        technique: tech,
+        size: 100,
+        thickness: tech === 'stacked' ? 6 : 3,
+        countA: 5,
+        countB: 4,
+        radialCount: 6,
+        radialRings: 3,
+        curveRibs: 6,
+        plaqueCount: 5,
+        latticeCount: 3,
+      });
+      const issues = plugin.validate(p);
+      assert.equal(issues.filter((i) => i.level === 'error').length, 0, `${ms}/${tech} error: ${JSON.stringify(issues)}`);
+      const res = plugin.generate(p);
+      assert.ok(res.parts.length >= 1, `${ms}/${tech} produced no parts`);
+      assert.ok(res.poses?.poses && Object.keys(res.poses.poses).length >= 1, `${ms}/${tech} missing 3D poses`);
+      assert.equal(res.label?.values?.name?.code, `modelSource.${ms}`);
+    }
+    // Verify 4-view surface renders cleanly for every built-in model
+    for (const view of ['xz', 'yz', 'xy', 'spacing']) {
+      const d = plugin.draw({ view, state: null, selected: {}, have: [], params: defaults({ modelSource: ms }) });
+      assert.ok(d.frame.x1 > d.frame.x0 && d.frame.y1 > d.frame.y0, `bad frame for ${ms} in ${view}`);
+    }
+  }
+  assert.equal(hostSliceCalls, 0, 'built-in models must never call host.slice');
+});
+
+test('unloaded imported model id reports friendly error cleanly without crashing', () => {
   const mockHost = createMockHost();
   const plugin = loadPlugin(mockHost);
-  const p = defaults();
+  const p = defaults({ model: 'not-yet-restored', modelSource: 'auto' });
   const issues = plugin.validate(p);
   assert.equal(issues.length, 1);
   assert.equal(issues[0].code, 'no-model');
