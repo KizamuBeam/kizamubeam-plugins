@@ -1,15 +1,23 @@
 import { host, polygon, rect, strokeText, textWidth, type Part, type Pt, type Region, type SubPath } from '../../../sdk/ts';
 import type { BuiltPart, PlanSheet, SlicerParams, WorldModel } from './types';
 import { polyBoundsFlat, slotFlat } from './geom';
+import { builtinShortCode } from './models';
 
-/** Derive a clean 2–4 letter model code from file name or user prefix (like Lamina's BUNN / EGG code) */
+/** Derive a clean 2–4 letter model code from file name, user prefix, or active built-in model */
 export function modelCode(p: SlicerParams): string {
-  const raw = (p.codePrefix || p.name || '').trim();
+  if (p.codePrefix?.trim()) {
+    return p.codePrefix.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  }
+  if (p.modelSource && p.modelSource !== 'auto') {
+    return builtinShortCode(p.modelSource);
+  }
+  const raw = (p.name || '').trim();
   const clean = raw
     .replace(/\.[^.]+$/, '')
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '');
-  return clean.slice(0, 4);
+  if (clean) return clean.slice(0, 4);
+  return p.model ? '' : builtinShortCode('torus');
 }
 
 /** Deterministic anonymized puzzle code for puzzle mode (A1..Z99) */

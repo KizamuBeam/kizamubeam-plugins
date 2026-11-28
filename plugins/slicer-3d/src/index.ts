@@ -11,8 +11,9 @@ import {
   type Pose,
   type Text,
 } from '../../../sdk/ts';
-import type { SlicerParams, TechniqueResult, WorldModel } from './types';
+import type { BuiltinModel, SlicerParams, TechniqueResult, WorldModel } from './types';
 import { buildWorldModel, detectTilt } from './geom';
+import { getBuiltinMesh } from './models';
 import { modelDrivenSpacingCurve, presetSpacingCurve, serializeSpacingCurve } from './spacing';
 import { buildAssemblyPlan, buildFitTestParts, puzzleCodeFor } from './labels';
 import { buildStacked, parseDowels } from './tech-stacked';
@@ -33,20 +34,30 @@ let cachedWorld: WorldModel | null = null;
 let cachedLayoutKey = '';
 let cachedLayout: TechniqueResult | null = null;
 
+/** Determine which built-in model is active (null when using an imported STL/OBJ) */
+function activeBuiltin(p: SlicerParams): BuiltinModel | null {
+  const src = p.modelSource ?? 'auto';
+  if (src !== 'auto') return src;
+  // Auto mode: use imported 3D model when present; fall back to bundled torus when opened directly from toolbox
+  return p.model ? null : 'torus';
+}
+
 function getWorld(p: SlicerParams): WorldModel | null {
-  if (!p.model) return null;
-  const m = meshes.get(p.model);
+  const builtin = activeBuiltin(p);
+  const id = builtin ? `builtin:${builtin}` : p.model;
+  if (!id) return null;
+  const m = builtin ? getBuiltinMesh(builtin) : meshes.get(p.model);
   if (!m) return null;
-  const key = [p.model, p.up, p.size, p.rotX, p.rotY, p.rotZ].join('|');
+  const key = [id, p.up, p.size, p.rotX, p.rotY, p.rotZ].join('|');
   if (key === cachedWorldKey && cachedWorld) return cachedWorld;
-  cachedWorld = buildWorldModel(p.model, m, p.up, p.size, p.rotX, p.rotY, p.rotZ);
+  cachedWorld = buildWorldModel(id, m, p.up, p.size, p.rotX, p.rotY, p.rotZ, builtin !== null);
   cachedWorldKey = key;
   return cachedWorld;
 }
 
 function layoutCacheKey(p: SlicerParams): string {
   return JSON.stringify([
-    p.model, p.name, p.technique, p.up, p.rotX, p.rotY, p.rotZ, p.size, p.hollowWall, p.axis,
+    p.modelSource, p.model, p.name, p.technique, p.up, p.rotX, p.rotY, p.rotZ, p.size, p.hollowWall, p.axis,
     p.stackSample, p.stackGap, p.stackShift, p.ringMode, p.ringWall, p.ringSolidEnds,
     p.dowelType, p.dowelShape, p.dowelDia, p.dowelMode, p.dowelCount, p.hideDowels,
     p.countA, p.countB, p.gridAngle, p.notchRatio, p.slotFlare,
@@ -101,7 +112,8 @@ function computeLayout(p: SlicerParams, wm: WorldModel): TechniqueResult {
 
 function validateBasic(p: SlicerParams): Issue[] {
   const issues: Issue[] = [];
-  if (!p.model || !meshes.has(p.model)) {
+  const builtin = activeBuiltin(p);
+  if (!builtin && (!p.model || !meshes.has(p.model))) {
     issues.push({ key: 'model', level: 'error', code: 'no-model' });
     return issues;
   }
@@ -394,7 +406,12 @@ definePlugin<SlicerParams>({
 
     host.progress(1);
 
-    const modelName = p.name ? p.name.replace(/\.[^.]+$/, '') : '3D';
+    const builtin = activeBuiltin(p);
+    const modelName: Text = builtin
+      ? { code: `modelSource.${builtin}` }
+      : p.name
+      ? p.name.replace(/\.[^.]+$/, '')
+      : '3D';
     const result: GenResult & { plan?: ReturnType<typeof buildAssemblyPlan> } = {
       parts: outParts,
       info: buildInfoRows(wm, p, layout, checks),
