@@ -781,4 +781,62 @@ test('v1.2 obstacle-aware bridge routing avoids neighbouring component cavities'
   assert.ok(!contourMod.segmentHitsBox(10, 0, target.hx, target.hy, obs[0]), 'chosen bridge avoids the obstacle box');
 });
 
+test('v1.2.1 3D assembly reliability at kerf=0: host.check stays warn, circles expand, material-none stays warn', () => {
+  let p = { ...DEF };
+  p = { ...p, ...plugin.onEvent({ action: 'fromSelection', params: p, inputs: { selection: COFFIN_SELECTION } }).patch };
+  const params3d = { ...p, kerf: 0, thickness: 3.0, interiorStyle: 'hollow_tabs' };
+
+  // 1. Even if host.check reports check-web-cut / check-hole-lost at level=error, validate() downgrades & deduplicates to warn
+  const origCheck = globalThis.host.check;
+  globalThis.host.check = () => [
+    { level: 'error', code: 'check-web-cut' },
+    { level: 'error', code: 'check-web-cut' },
+    { level: 'error', code: 'check-hole-lost', values: { k: 0.1 } },
+  ];
+  try {
+    const issues = plugin.validate(params3d);
+    assert.equal(issues.filter((i) => i.level === 'error').length, 0, 'host.check findings must not block 3D assembly');
+    assert.equal(issues.filter((i) => i.code === 'check-web-cut' && i.level === 'warn').length, 1, 'check-web-cut deduplicated as warn');
+    assert.equal(issues.filter((i) => i.code === 'check-hole-lost' && i.level === 'warn').length, 1, 'check-hole-lost emitted as warn');
+  } finally {
+    globalThis.host.check = origCheck;
+  }
+
+  // 2. 2-node Bézier circles returned by Clipper are expanded to >=3-node loops even at kerf=0 (for 3D subsPolys)
+  const origBool = globalThis.host.boolean;
+  globalThis.host.boolean = ({ op, a, b = [] }) => {
+    const out = origBool({ op, a, b });
+    if (op === 'difference' && a.length === 1) {
+      // Inject a synthetic 2-node closed Bézier circle (like Clipper pathsToSubs outputs for small holes)
+      out.push({
+        closed: true,
+        nodes: [
+          { x: -1.5, y: 0, cin: { x: -1.5, y: 0.8 }, cout: { x: -1.5, y: -0.8 } },
+          { x: 1.5, y: 0, cin: { x: 1.5, y: -0.8 }, cout: { x: 1.5, y: 0.8 } },
+        ],
+      });
+    }
+    return out;
+  };
+  try {
+    const res = plugin.generate({ ...p, kerf: 0, thickness: 3.0, interiorStyle: 'pockets' });
+    const back = res.parts.find((pt) => pt.key === 'back');
+    assert.ok(back.subs.every((sp) => !sp.closed || sp.nodes.length > 2), 'all closed loops have >2 nodes at kerf=0 for 3D view');
+  } finally {
+    globalThis.host.boolean = origBool;
+  }
+
+  // 3. fromMaterial=true on a layer without assigned material emits warn (not error) so 3D view still stacks
+  const origCtx = globalThis.host.context;
+  globalThis.host.context = (what) => (what === 'material' ? null : origCtx(what));
+  try {
+    const matIssues = plugin.validate({ ...params3d, fromMaterial: true });
+    assert.equal(matIssues.filter((i) => i.level === 'error').length, 0, 'material-none must not block 3D assembly');
+    assert.ok(matIssues.some((i) => i.code === 'material-none' && i.level === 'warn'), 'material-none reported as warn');
+  } finally {
+    globalThis.host.context = origCtx;
+  }
+});
+
+
 

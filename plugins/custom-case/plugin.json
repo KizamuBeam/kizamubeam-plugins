@@ -2,7 +2,7 @@
   "format": "kizamubeam-pack",
   "formatVersion": 2,
   "id": "org.kizamubeam.custom-case",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "minApp": "2.9.14",
   "name": {
     "en": "Custom Case",

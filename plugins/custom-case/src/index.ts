@@ -59,7 +59,7 @@ function materialIssues(p: P): { issues: Issue[]; materialName: string | null } 
   const issues: Issue[] = [];
   if (!p.fromMaterial) return { issues, materialName: null };
   const m = materialContext();
-  if (!m) return { issues: [{ key: 'fromMaterial', level: 'error', code: 'material-none' }], materialName: null };
+  if (!m) return { issues: [{ key: 'fromMaterial', level: 'warn', code: 'material-none' }], materialName: null };
   const off = (a: number | null, b: number) => a != null && Math.abs(a - b) > 1e-6;
   if (off(m.thickness, p.thickness) || off(m.kerf, p.kerf)) {
     issues.push({ key: 'fromMaterial', level: 'warn', code: 'material-changed', values: { thickness: m.thickness } });
