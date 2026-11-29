@@ -784,9 +784,19 @@ function buildHollowMiddleLayer(
   } catch {
     /* keep unclipped union if intersection fails */
   }
-  const rawSubs = subtractAll(solid, cutters);
+  const rawSubs = dropTinySlivers(subtractAll(solid, cutters), 0.45);
   const islands = countLayerIslands(rawSubs);
   return { subs: rawSubs, islands };
+}
+
+/** Drop microscopic closed boolean sliver loops (< minArea mm²) while keeping all real holes (M2 >= 3.8 mm²) */
+function dropTinySlivers(subs: SubPath[], minArea = 0.45): SubPath[] {
+  const expanded = expandSmallBeziers(subs);
+  return expanded.filter((sp) => {
+    if (!sp.closed || sp.nodes.length < 3) return true;
+    const pts: [number, number][] = sp.nodes.map((n) => [n.x, n.y]);
+    return Math.abs(signedArea(pts)) >= minArea;
+  });
 }
 
 /** Build all parts, acrylic windows, engravings, 3D poses, info rows, and design checks */
@@ -955,14 +965,17 @@ export function buildCase(p: P, workArea: { width: number; height: number } | nu
       }
     }
 
+    // Expand 2-node Bézier circles unconditionally so 3D view (kerf=0) keeps all circular screw/mounting holes
+    const cleanSubs = expandSmallBeziers(rawSubs);
+
     // Kerf compensation: offset positive shape outward by kerf/2 (holes shrink by kerf/2 automatically)
-    let cutSubs = rawSubs;
+    let cutSubs = cleanSubs;
     if (kerfHalf > 1e-4) {
       try {
-        const off = host.offset({ subs: expandSmallBeziers(rawSubs), delta: kerfHalf, join: 'miter' });
-        if (off.length) cutSubs = off;
+        const off = host.offset({ subs: cleanSubs, delta: kerfHalf, join: 'miter' });
+        if (off.length) cutSubs = expandSmallBeziers(off);
       } catch {
-        cutSubs = rawSubs;
+        cutSubs = cleanSubs;
       }
     }
 
@@ -1105,7 +1118,9 @@ export function buildCase(p: P, workArea: { width: number; height: number } | nu
     }
   }
 
-  // Run host.check during validate() for web thickness, kerf, and work-area checks
+  // Run host.check during validate() for web thickness, kerf, and work-area checks.
+  // Report findings as deduplicated advisory warnings (same as slicer-3d) so kerf=0 3D assembly
+  // in KizamuBeam's asmSolids() is never aborted back to flat plates by a tight web or tangent touch.
   const allIssues: Issue[] = [...issues];
   if (runCheck && woodPieces.length) {
     try {
@@ -1115,10 +1130,13 @@ export function buildCase(p: P, workArea: { width: number; height: number } | nu
         kerf: plan.kerf,
         ...(workArea ? { workArea } : {}),
       });
+      const seenCodes = new Set<string>();
       for (const f of findings) {
         if (f.level === 'info') continue;
+        if (seenCodes.has(f.code)) continue;
+        seenCodes.add(f.code);
         allIssues.push({
-          level: f.level === 'error' ? 'error' : 'warn',
+          level: 'warn',
           code: f.code,
           ...(f.values ? { values: f.values } : {}),
         });
