@@ -4,7 +4,7 @@
 // - 'layer': Single-layer cut inspector (L1..Ln) — inspect exact cutouts & webs per layer, click/arrow keys to step
 // - 'side':  Cross-section / Z-stack view — inspect layers & component depths, drag components vertically to adjust zOffset
 // - 'back':  Rear layout view — inspect back-mounted boards, batteries, vents, hidden rear screws, pry notch & lanyard
-import type { Drawing, EventResult, Item, Pointer, SubPath, Surface } from '../../../sdk/ts';
+import { host, polygon, type Drawing, type EventResult, type Item, type Pointer, type SubPath, type Surface } from '../../../sdk/ts';
 import { FASTENERS } from './catalog';
 import {
   alignChannelToEdge,
@@ -266,6 +266,19 @@ export function surfaceDraw(p: P, plan: CasePlan, built: CaseBuild | null, surfa
 
     // Outer contour + subtle centre crosshairs
     items.push({ type: 'line', pts: contourPts, closed: true, style: 'normal', width: 2 });
+    if (plan.interiorStyle !== 'pockets') {
+      try {
+        const inner = host.offset({ subs: [polygon(plan.contour)], delta: -plan.shellWall, join: 'round' });
+        for (const sp of inner) {
+          const pts: [number, number][] = sp.nodes.map((n) => [mx(round2(n.x)), round2(n.y)]);
+          if (pts.length >= 3) {
+            items.push({ type: 'line', pts, closed: true, style: 'muted', dash: true, width: 1.2, alpha: 0.6 });
+          }
+        }
+      } catch {
+        /* ignore offset failure in preview */
+      }
+    }
     items.push({ type: 'line', pts: [[b.minX - 4, 0], [b.maxX + 4, 0]], style: 'muted', dash: true, alpha: 0.3 });
     items.push({ type: 'line', pts: [[0, b.minY - 4], [0, b.maxY + 4]], style: 'muted', dash: true, alpha: 0.3 });
 

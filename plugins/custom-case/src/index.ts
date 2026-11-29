@@ -139,6 +139,7 @@ function makePlacedFromDef(def: ComponentDef, existing: PlacedComponent[], conto
     zOffset: 0,
     w: def.zones.some((z) => z.scalable) ? def.width : 0,
     h: def.zones.some((z) => z.scalable) ? def.depth : 0,
+    hold: 'auto',
     ...(embedCustom ? { customDef: def } : {}),
   };
 }

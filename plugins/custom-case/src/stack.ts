@@ -9,9 +9,11 @@ import type {
   CableChannel,
   CasePlan,
   ComponentDef,
+  ComponentHoldMode,
   FastenerKind,
   FastenerPoint,
   FastenerSize,
+  InteriorStyle,
   LanyardPos,
   LayerSpec,
   MountRef,
@@ -26,6 +28,8 @@ import type {
 
 const Z_EPS = 0.05;
 const VALID_MOUNTS = new Set<MountRef>(['front', 'back', 'custom']);
+const VALID_HOLDS = new Set<ComponentHoldMode>(['auto', 'tabs', 'cradle', 'tabs_shelf', 'cradle_shelf', 'none']);
+const VALID_INTERIOR = new Set<InteriorStyle>(['pockets', 'hollow_tabs', 'hollow_cradle']);
 const VALID_FKINDS = new Set<FastenerKind>(['hidden_back', 'through', 'insert', 'dowel', 'magnet']);
 const VALID_FSIZES = new Set<FastenerSize>(['m2', 'm25', 'm3', 'd3', 'd4', 'mag5', 'mag6']);
 const VALID_NUTS = new Set<NutMode>(['none', 'inner', 'back', 'front']);
@@ -35,6 +39,21 @@ const VALID_LANYARD = new Set<LanyardPos>(['none', 'top_left', 'top_right', 'bot
 
 export const roundHalf = (v: number) => Math.round(v * 2) / 2;
 export const round2 = (v: number) => Math.round(v * 100) / 100;
+
+/** Resolve effective retainer and backing-layer support mode for a component in hollow interiors */
+export function resolveHoldMode(
+  hold: ComponentHoldMode | undefined,
+  interiorStyle: InteriorStyle,
+): { kind: 'tabs' | 'cradle' | 'none'; backing: 'none' | 'lips' | 'shelf' } {
+  const h: ComponentHoldMode = hold && VALID_HOLDS.has(hold) ? hold : 'auto';
+  if (h === 'none') return { kind: 'none', backing: 'none' };
+  if (h === 'tabs') return { kind: 'tabs', backing: 'none' };
+  if (h === 'cradle') return { kind: 'cradle', backing: 'none' };
+  if (h === 'tabs_shelf') return { kind: 'tabs', backing: 'shelf' };
+  if (h === 'cradle_shelf') return { kind: 'cradle', backing: 'shelf' };
+  // 'auto': follow case interiorStyle with minimal corner Z-stop lips on the backing layer
+  return { kind: interiorStyle === 'hollow_cradle' ? 'cradle' : 'tabs', backing: 'lips' };
+}
 
 /** Parse UserLibEntry[] from persisted userLibrary data parameter */
 export function readUserLibrary(raw: string): UserLibEntry[] {
@@ -87,6 +106,7 @@ export function readComponents(raw: string): PlacedComponent[] {
       const w = Number(obj.w ?? 0);
       const h = Number(obj.h ?? 0);
       if (![x, y, rot, zOffset].every(Number.isFinite)) continue;
+      const hold: ComponentHoldMode = VALID_HOLDS.has(obj.hold as ComponentHoldMode) ? (obj.hold as ComponentHoldMode) : 'auto';
       const customDef = obj.customDef ? normalizeComponentDef(obj.customDef, String(obj.label ?? id), 'json') ?? undefined : undefined;
       out.push({
         id,
@@ -98,6 +118,7 @@ export function readComponents(raw: string): PlacedComponent[] {
         zOffset: round2(zOffset),
         w: Number.isFinite(w) && w > 0 ? round2(w) : 0,
         h: Number.isFinite(h) && h > 0 ? round2(h) : 0,
+        hold,
         ...(customDef ? { customDef } : {}),
       });
     }
@@ -438,6 +459,9 @@ export function planCase(p: P): { plan: CasePlan; issues: Issue[] } {
   }
 
   const pinClearance = p.pinClearance !== false;
+  const interiorStyle: InteriorStyle = VALID_INTERIOR.has(p.interiorStyle as InteriorStyle) ? (p.interiorStyle as InteriorStyle) : 'pockets';
+  const shellWall = Math.max(2.0, Math.min(15.0, Number(p.shellWall) || Math.max(minWall, 3.5)));
+  const ribWidth = Math.max(1.8, Math.min(8.0, Number(p.ribWidth) || 2.8));
 
   // Recommend metric bolt length if any bolt fasteners are present
   let recommendedBoltLength: number | null = null;
@@ -458,6 +482,9 @@ export function planCase(p: P): { plan: CasePlan; issues: Issue[] } {
       kerf,
       fitPlay,
       minWall,
+      interiorStyle,
+      shellWall: round2(shellWall),
+      ribWidth: round2(ribWidth),
       hasFront,
       hasBack,
       frontStyle,
