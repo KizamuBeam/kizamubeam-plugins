@@ -112,6 +112,8 @@ export interface EventInputs {
   camera?: Image & { bed: { w: number; h: number }; empty?: Image };
   /** The 3D model file the user picked, name without extension (id in action.store; mesh arrives via resource()) */
   model?: { name: string };
+  /** The UTF-8 text file the user picked (input "file", Dialog v8): name without extension, lowercase ext, text */
+  file?: { name: string; ext: string; text: string };
 }
 /** Bytes of an image: RGBA (4 per pixel) for action inputs, one per pixel for Gray, row by row */
 export function pixels(img: Image): Uint8Array {
@@ -157,10 +159,11 @@ export function storedImage(data: string): Image | null {
   return { width: Number(m[1]), height: Number(m[2]), data: data.slice(m[0].length) };
 }
 /** Answer of onEvent and onSurface: parameters to change (e.g. new rows of a list), a short message for the dialog,
- * and for a drawing surface its new free state (null clears it), view and selected rows */
+ * an optional text file to offer for saving (Dialog v8), and for a drawing surface its new free state (null clears it), view and selected rows */
 export interface EventResult {
   patch?: Params;
   message?: Text;
+  save?: { name: string; ext?: string; text: string };
   state?: unknown;
   view?: string;
   select?: Record<string, number>;
