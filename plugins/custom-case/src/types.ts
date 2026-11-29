@@ -14,6 +14,8 @@ export type MountRef = 'front' | 'back' | 'custom';
 export type ZoneRole = 'front' | 'back' | 'pocket' | 'recess' | 'hole' | 'port';
 export type PortDir = 'top' | 'bottom' | 'left' | 'right';
 export type PlateStyle = 'solid' | 'vent_slots' | 'vent_hex' | 'none';
+export type InteriorStyle = 'pockets' | 'hollow_tabs' | 'hollow_cradle';
+export type ComponentHoldMode = 'auto' | 'tabs' | 'cradle' | 'tabs_shelf' | 'cradle_shelf' | 'none';
 export type BackNotchMode = 'auto' | 'bottom' | 'top' | 'left' | 'right' | 'none';
 export type LanyardPos = 'none' | 'top_left' | 'top_right' | 'bottom_left' | 'bottom_right' | 'top_center';
 export type FastenerKind = 'hidden_back' | 'through' | 'insert' | 'dowel' | 'magnet';
@@ -105,6 +107,8 @@ export interface PlacedComponent {
   w: number;
   /** Custom height/depth override (mm, used by free_* shapes; 0 = use def.depth) */
   h: number;
+  /** Per-component retainer override for hollow interiors (default 'auto' follows interiorStyle) */
+  hold?: ComponentHoldMode;
   /**
    * Embedded snapshot of a non-built-in ComponentDef so saved .kzb projects stay 100% portable
    * even on machines without the user's persistent library.
@@ -164,7 +168,10 @@ export interface P extends Params {
   thickness: number;
   kerf: number;
   fitPlay: number;
-  /** Layer stack options */
+  /** Layer stack & interior construction options */
+  interiorStyle: string;
+  shellWall: number;
+  ribWidth: number;
   frontStyle: string;
   backStyle: string;
   backNotch: string;
@@ -259,6 +266,9 @@ export interface CasePlan {
   kerf: number;
   fitPlay: number;
   minWall: number;
+  interiorStyle: InteriorStyle;
+  shellWall: number;
+  ribWidth: number;
   hasFront: boolean;
   hasBack: boolean;
   frontStyle: PlateStyle;

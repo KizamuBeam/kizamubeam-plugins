@@ -421,3 +421,121 @@ export function contourLanyardPoint(
     ny: hit ? hit.ny : ty,
   };
 }
+
+export interface BridgeObstacle {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
+
+/**
+ * Cast a ray from (ox, oy) in unit direction (dx, dy) against a closed contour polygon
+ * and return the closest positive intersection point and distance.
+ */
+export function rayContourHit(
+  contour: [number, number][],
+  ox: number,
+  oy: number,
+  dx: number,
+  dy: number,
+): { x: number; y: number; dist: number } | null {
+  const n = contour.length;
+  if (n < 3) return null;
+  let bestT = Infinity;
+  let hitX = 0;
+  let hitY = 0;
+  for (let i = 0; i < n; i++) {
+    const [ax, ay] = contour[i];
+    const [bx, by] = contour[(i + 1) % n];
+    const ex = bx - ax;
+    const ey = by - ay;
+    const denom = dx * ey - dy * ex;
+    if (Math.abs(denom) < 1e-9) continue;
+    const rx = ax - ox;
+    const ry = ay - oy;
+    const t = (rx * ey - ry * ex) / denom;
+    const u = (rx * dy - ry * dx) / denom;
+    if (t > 0.05 && u >= -1e-6 && u <= 1 + 1e-6 && t < bestT) {
+      bestT = t;
+      hitX = ox + t * dx;
+      hitY = oy + t * dy;
+    }
+  }
+  return bestT < Infinity ? { x: round2(hitX), y: round2(hitY), dist: round2(bestT) } : null;
+}
+
+/** Liang-Barsky test: does segment A->B intersect the axis-aligned box? */
+export function segmentHitsBox(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  box: BridgeObstacle,
+): boolean {
+  const dx = bx - ax;
+  const dy = by - ay;
+  let t0 = 0;
+  let t1 = 1;
+  const clip = (p: number, q: number): boolean => {
+    if (Math.abs(p) < 1e-9) return q >= 0;
+    const r = q / p;
+    if (p < 0) {
+      if (r > t1) return false;
+      if (r > t0) t0 = r;
+    } else {
+      if (r < t0) return false;
+      if (r < t1) t1 = r;
+    }
+    return true;
+  };
+  return (
+    clip(-dx, ax - box.minX) &&
+    clip(dx, box.maxX - ax) &&
+    clip(-dy, ay - box.minY) &&
+    clip(dy, box.maxY - ay) &&
+    t0 <= t1
+  );
+}
+
+/**
+ * Pick the shortest bridge from anchor (px, py) to the outer contour that avoids active obstacle
+ * cavities on the same layer. Falls back to the shortest overall ray if every direction crosses an obstacle.
+ */
+export function chooseBridgeTarget(
+  contour: [number, number][],
+  px: number,
+  py: number,
+  obstacles: BridgeObstacle[],
+  preferredAngles: number[] = [],
+  pad = 0.5,
+): { hx: number; hy: number; dist: number; angle: number; clear: boolean } | null {
+  if (contour.length < 3) return null;
+  const angles: number[] = [];
+  const near = nearestContourEdge(px, py, contour);
+  if (near) {
+    const d = Math.hypot(near.x - px, near.y - py);
+    if (d > 0.05) angles.push(Math.atan2(near.y - py, near.x - px));
+  }
+  for (const a of preferredAngles) angles.push(a);
+  for (let i = 0; i < 16; i++) angles.push((i * Math.PI) / 8);
+
+  let bestClear: { hx: number; hy: number; dist: number; angle: number; clear: boolean } | null = null;
+  let bestAny: { hx: number; hy: number; dist: number; angle: number; clear: boolean } | null = null;
+
+  for (const a of angles) {
+    const dx = Math.cos(a);
+    const dy = Math.sin(a);
+    const hit = rayContourHit(contour, px, py, dx, dy);
+    if (!hit) continue;
+    // Start obstacle check slightly past anchor so touching our own boundary doesn't false-trigger
+    const sx = px + dx * Math.min(pad, hit.dist * 0.25);
+    const sy = py + dy * Math.min(pad, hit.dist * 0.25);
+    const blocked = obstacles.some((ob) => segmentHitsBox(sx, sy, hit.x, hit.y, ob));
+    const cand = { hx: hit.x, hy: hit.y, dist: hit.dist, angle: a, clear: !blocked };
+    if (!blocked && (!bestClear || cand.dist < bestClear.dist)) bestClear = cand;
+    if (!bestAny || cand.dist < bestAny.dist) bestAny = cand;
+  }
+  return bestClear ?? bestAny;
+}
+

@@ -44,6 +44,10 @@ function installHostStub() {
         assert.ok(b.length <= 1, 'subtractAll must pass one cutter at a time to avoid even-odd overlap cancellation');
         return [...a, ...b];
       }
+      if (op === 'union') {
+        assert.ok(b.length <= 1, 'unionAll must pass one shape at a time to avoid even-odd overlap cancellation');
+        return [...a, ...b];
+      }
       if (op === 'intersection') return b.length ? a : [];
       return [...a, ...b];
     },
@@ -64,7 +68,7 @@ function installHostStub() {
     },
     region(inp) {
       if (inp.op === 'loops') return inp.loops;
-      if (inp.op === 'clean') return { polys: inp.a, islands: inp.a.length };
+      if (inp.op === 'clean') return { polys: inp.a, islands: globalThis.__mockIslands ?? 1 };
       if (inp.op === 'deepest') return { p: [0, 0], r: 6 };
       return inp.a ?? [];
     },
@@ -96,6 +100,7 @@ let tmpDir;
 let plugin;
 let catalog;
 let importers;
+let contourMod;
 
 test.before(async () => {
   installHostStub();
@@ -121,10 +126,18 @@ test.before(async () => {
     format: 'esm',
     platform: 'neutral',
   });
+  await esbuild({
+    entryPoints: [join(src, 'contour.ts')],
+    outfile: join(tmpDir, 'contour.mjs'),
+    bundle: true,
+    format: 'esm',
+    platform: 'neutral',
+  });
   await import(pathToFileURL(join(tmpDir, 'plugin.mjs')).href);
   plugin = globalThis.plugin;
   catalog = await import(pathToFileURL(join(tmpDir, 'catalog.mjs')).href);
   importers = await import(pathToFileURL(join(tmpDir, 'importers.mjs')).href);
+  contourMod = await import(pathToFileURL(join(tmpDir, 'contour.mjs')).href);
 });
 
 test.after(() => {
@@ -683,4 +696,89 @@ test('v1.1 (7) true circular & elliptical arcs in SVG path and KiCad gr_arc/fp_a
   assert.ok(k5Poly && k5Poly.shape.pts.length >= 10, `KiCad 5 arc sampled into smooth curve (${k5Poly?.shape.pts.length} pts)`);
   assert.ok(Math.abs(k5Def.width - 20) < 0.5 && Math.abs(k5Def.depth - 20) < 0.5, 'KiCad 5 rounded corner bounds ~20x20 mm');
 });
+
+test('v1.2 hollow interior modes (hollow_tabs & hollow_cradle) + per-component hold overrides', () => {
+  let p = { ...DEF };
+  p = { ...p, ...plugin.onEvent({ action: 'fromSelection', params: p, inputs: { selection: COFFIN_SELECTION } }).patch };
+  // Mix of v1.0/v1.1 component (omitting `hold` -> defaults to 'auto') and explicit per-component hold overrides
+  const placed = [
+    { id: 'oled_13', label: 'OLED', x: 0, y: -18, rot: 0, mount: 'front', zOffset: 0, w: 0, h: 0 }, // legacy missing hold -> auto
+    { id: 'tact_3row', label: 'BTN', x: 0, y: 6, rot: 0, mount: 'front', zOffset: 0, w: 0, h: 0, hold: 'tabs_shelf' },
+    { id: 'lipo_502030', label: 'LIPO', x: 0, y: 24, rot: 0, mount: 'back', zOffset: 0, w: 0, h: 0, hold: 'cradle' },
+    { id: 'xiao_esp32', label: 'XIAO', x: 0, y: 31, rot: 0, mount: 'back', zOffset: 0, w: 0, h: 0, hold: 'tabs' },
+    { id: 'led_5mm', label: 'LED', x: -12, y: -32, rot: 0, mount: 'front', zOffset: 0, w: 0, h: 0, hold: 'none' },
+  ];
+  const base = {
+    ...p,
+    thickness: 3.0,
+    minMiddleLayers: 4,
+    shellWall: 3.5,
+    ribWidth: 2.8,
+    generateAcrylic: true,
+    components: JSON.stringify(placed),
+  };
+
+  // Both hollow variants generate cleanly with single-item union/difference safety and show info.interior
+  for (const style of ['hollow_tabs', 'hollow_cradle']) {
+    const res = plugin.generate({ ...base, interiorStyle: style });
+    const mids = res.parts.filter((pt) => pt.key.startsWith('mid_'));
+    assert.ok(mids.length >= 4, `${style}: generated >= 4 hollow middle layers`);
+    assert.ok(
+      res.info.some(([k]) => k === 'info.interior'),
+      `${style}: BOM info includes interior style`,
+    );
+    // Hollow shell preview dashed contour is drawn on front view
+    const drawn = plugin.draw({ view: 'front', state: null, selected: {}, have: [], params: { ...base, interiorStyle: style } });
+    assert.ok(
+      drawn.items.some((it) => it.type === 'line' && it.closed && it.dash && it.style === 'muted'),
+      `${style}: front view draws dashed hollow inner shell outline`,
+    );
+  }
+
+  // Per-component hold='none' produces strictly fewer solid additions than hold='cradle_shelf'
+  const singleBase = { ...p, thickness: 3.0, minMiddleLayers: 4, fasteners: '[]', generateAcrylic: false, interiorStyle: 'hollow_tabs' };
+  const resNone = plugin.generate({
+    ...singleBase,
+    components: JSON.stringify([{ id: 'lipo_502030', label: 'B', x: 0, y: 0, rot: 0, mount: 'front', zOffset: 0, w: 0, h: 0, hold: 'none' }]),
+  });
+  const resCradle = plugin.generate({
+    ...singleBase,
+    components: JSON.stringify([{ id: 'lipo_502030', label: 'B', x: 0, y: 0, rot: 0, mount: 'front', zOffset: 0, w: 0, h: 0, hold: 'cradle' }]),
+  });
+  const resShelf = plugin.generate({
+    ...singleBase,
+    components: JSON.stringify([{ id: 'lipo_502030', label: 'B', x: 0, y: 0, rot: 0, mount: 'front', zOffset: 0, w: 0, h: 0, hold: 'cradle_shelf' }]),
+  });
+  const sumMids = (r) => r.parts.filter((pt) => pt.key.startsWith('mid_')).reduce((s, pt) => s + pt.subs.length, 0);
+  assert.ok(sumMids(resCradle) > sumMids(resNone), 'hold=cradle adds retainer collar & bridges compared to hold=none');
+  assert.ok(sumMids(resShelf) > sumMids(resCradle), 'hold=cradle_shelf adds backing support shelf & bridges on backing layer');
+
+  // Disconnected island warning is emitted when host.region reports >1 islands on a hollow middle layer
+  globalThis.__mockIslands = 2;
+  try {
+    const warnIssues = plugin.validate({ ...singleBase, components: JSON.stringify([]) });
+    assert.ok(
+      warnIssues.some((i) => i.level === 'warn' && i.code === 'hollow-island'),
+      'hollow-island warning reported when layer has multiple islands',
+    );
+  } finally {
+    globalThis.__mockIslands = 1;
+  }
+});
+
+test('v1.2 obstacle-aware bridge routing avoids neighbouring component cavities', () => {
+  const rect = [
+    [-30, -30],
+    [30, -30],
+    [30, 30],
+    [-30, 30],
+  ];
+  // Point at (10, 0) is closest to right wall (x=30), but an obstacle blocks x ∈ [14, 24], y ∈ [-10, 10]
+  const obs = [{ minX: 14, maxX: 24, minY: -10, maxY: 10 }];
+  const target = contourMod.chooseBridgeTarget(rect, 10, 0, obs, [0]);
+  assert.ok(target, 'found bridge target');
+  assert.equal(target.clear, true, 'picked an unobstructed bridge route');
+  assert.ok(!contourMod.segmentHitsBox(10, 0, target.hx, target.hy, obs[0]), 'chosen bridge avoids the obstacle box');
+});
+
 

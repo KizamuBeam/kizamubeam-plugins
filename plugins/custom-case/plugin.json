@@ -2,7 +2,7 @@
   "format": "kizamubeam-pack",
   "formatVersion": 2,
   "id": "org.kizamubeam.custom-case",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minApp": "2.9.14",
   "name": {
     "en": "Custom Case",
@@ -13,12 +13,12 @@
     "pt-BR": "Caixa sob medida"
   },
   "description": {
-    "en": "Freeform stacked laser-cut electronics enclosure builder from any canvas contour — with 36 built-in maker modules, pinheader/plug clearances, separate page-2 acrylic windows, hidden rear screws, removable back notch & lanyard eyelet, custom component import (JSON, SVG, KiCad, STL/OBJ, selection) and synced user library.",
-    "de": "Freiform-Schichtgehäuse-Baukasten aus jeder Kontur der Arbeitsfläche — mit 36 Maker-Modulen, Pinheader-/Stecker-Freiräumen, Acrylfenster auf Seite 2, verdeckter Rückseiten-Verschraubung, Rückdeckel-Kerbe & Lanyard-Öse, Komponenten-Import (JSON, SVG, KiCad, STL/OBJ, Auswahl) und synchronisierter eigener Bibliothek.",
-    "es": "Constructor de carcasas electrónicas apiladas en forma libre a partir de cualquier contorno del lienzo — con 36 módulos integrados, holguras de pines/conectores, ventana acrílica en página 2, tornillos ocultos traseros, muesca trasera y ojal de cordón, importación de componentes (JSON, SVG, KiCad, STL/OBJ, selección) y biblioteca sincronizada.",
-    "fr": "Constructeur de boîtiers électroniques empilés de forme libre à partir de n'importe quel contour — avec 36 modules intégrés, dégagements connecteurs/broches, fenêtre acrylique en page 2, vis arrière invisibles, encoche de couvercle et œillet dragonne, import de composants (JSON, SVG, KiCad, STL/OBJ, sélection) et bibliothèque synchronisée.",
-    "it": "Costruttore di custodie elettroniche a strati a forma libera da qualsiasi contorno — con 36 moduli integrati, spazi per pin/connettori, finestra acrilica a pagina 2, viti posteriori nascoste, tacca coperchio e occhiello laccetto, importazione componenti (JSON, SVG, KiCad, STL/OBJ, selezione) e libreria sincronizzata.",
-    "pt-BR": "Construtor de caixas eletrônicas em camadas de forma livre a partir de qualquer contorno — com 36 módulos integrados, folgas para pinos/conectores, janela acrílica na página 2, parafusos traseiros ocultos, entalhe traseiro e ilhós de cordão, importação de componentes (JSON, SVG, KiCad, STL/OBJ, seleção) e biblioteca sincronizada."
+    "en": "Freeform stacked laser-cut electronics enclosure builder from any canvas contour — with solid-pocket or hollow retainer-tab / cradle interiors (per-component toggleable), 36 maker modules, pinheader/plug clearances, page-2 acrylic windows, hidden rear screws, pry notch & lanyard eyelet, custom component import (JSON, SVG, KiCad, STL/OBJ, selection) and synced library.",
+    "de": "Freiform-Schichtgehäuse-Baukasten aus jeder Kontur — wahlweise massiv mit Taschen oder hohl mit Haltenasen / Bauteil-Kragen (pro Bauteil umschaltbar), 36 Maker-Modulen, Pinheader-/Stecker-Freiräumen, Acrylfenster auf Seite 2, verdeckter Verschraubung, Rückdeckel-Kerbe & Lanyard-Öse, Komponenten-Import (JSON, SVG, KiCad, STL/OBJ, Auswahl) und synchronisierter Bibliothek.",
+    "es": "Constructor de carcasas electrónicas apiladas en forma libre — interior macizo con cavidades o hueco con pestañas/soportes (ajustable por componente), 36 módulos, holguras de pines/conectores, ventana acrílica en página 2, tornillos ocultos, muesca trasera, ojal de cordón e importación de componentes (JSON, SVG, KiCad, STL/OBJ, selección).",
+    "fr": "Constructeur de boîtiers électroniques empilés de forme libre — intérieur plein à poches ou creux avec pattes/berceaux de maintien (réglable par composant), 36 modules, dégagements connecteurs, fenêtre acrylique page 2, vis arrière invisibles, encoche, œillet dragonne et import de composants (JSON, SVG, KiCad, STL/OBJ, sélection).",
+    "it": "Costruttore di custodie elettroniche a strati a forma libera — interno pieno a tasche o cavo con linguette/supporti (regolabile per componente), 36 moduli, spazi pin/connettori, finestra acrilica pagina 2, viti posteriori nascoste, tacca coperchio, occhiello laccetto e importazione componenti (JSON, SVG, KiCad, STL/OBJ, selezione).",
+    "pt-BR": "Construtor de caixas eletrônicas em camadas de forma livre — interior maciço ou oco com abas/berços de fixação (ajustável por componente), 36 módulos, folgas para pinos/conectores, janela acrílica página 2, parafusos ocultos, entalhe traseiro, ilhós de cordão e importação de componentes (JSON, SVG, KiCad, STL/OBJ, seleção)."
   },
   "author": "KizamuBeam",
   "build": [
@@ -60,6 +60,9 @@
         { "key": "kerf", "type": "length", "min": 0, "max": 1, "def": 0.1, "section": "sec.material", "showIf": { "eq": ["fromMaterial", false] } },
         { "key": "fitPlay", "type": "length", "min": -0.2, "max": 1.0, "def": 0.15, "advanced": true },
 
+        { "key": "interiorStyle", "type": "enum", "options": ["pockets", "hollow_tabs", "hollow_cradle"], "def": "pockets", "section": "sec.stack" },
+        { "key": "shellWall", "type": "length", "min": 2.0, "max": 15.0, "def": 3.5, "section": "sec.stack", "showIf": { "ne": ["interiorStyle", "pockets"] } },
+        { "key": "ribWidth", "type": "length", "min": 1.8, "max": 8.0, "def": 2.8, "section": "sec.stack", "showIf": { "ne": ["interiorStyle", "pockets"] } },
         { "key": "frontStyle", "type": "enum", "options": ["solid", "vent_slots", "vent_hex", "none"], "def": "solid", "section": "sec.stack" },
         { "key": "backStyle", "type": "enum", "options": ["solid", "vent_slots", "vent_hex", "none"], "def": "solid", "section": "sec.stack" },
         { "key": "backNotch", "type": "enum", "options": ["auto", "bottom", "top", "left", "right", "none"], "def": "auto", "section": "sec.stack", "showIf": { "ne": ["backStyle", "none"] } },
@@ -152,7 +155,20 @@
               { "key": "y", "label": "col.y", "type": "length", "min": -400, "max": 400 },
               { "key": "rot", "label": "col.rot", "type": "int", "min": 0, "max": 359 },
               { "key": "mount", "label": "col.mount", "type": "enum", "options": [["front", "mount.front"], ["back", "mount.back"], ["custom", "mount.custom"]] },
-              { "key": "zOffset", "label": "col.zOffset", "type": "length", "min": 0, "max": 120 }
+              { "key": "zOffset", "label": "col.zOffset", "type": "length", "min": 0, "max": 120 },
+              {
+                "key": "hold",
+                "label": "col.hold",
+                "type": "enum",
+                "options": [
+                  ["auto", "hold.auto"],
+                  ["tabs", "hold.tabs"],
+                  ["cradle", "hold.cradle"],
+                  ["tabs_shelf", "hold.tabs_shelf"],
+                  ["cradle_shelf", "hold.cradle_shelf"],
+                  ["none", "hold.none"]
+                ]
+              }
             ],
             "select": true,
             "remove": true,
@@ -275,6 +291,9 @@
               "thickness",
               "kerf",
               "fitPlay",
+              "interiorStyle",
+              "shellWall",
+              "ribWidth",
               "frontStyle",
               "backStyle",
               "backNotch",
@@ -370,6 +389,15 @@
           "fitPlay": "Pocket clearance",
           "fitPlay.title": "Extra fit clearance around component pockets, screw holes and nut pockets",
 
+          "interiorStyle": "Interior construction",
+          "interiorStyle.title": "Solid middle plates with pockets, or hollow outer frame with lightweight component retainers & bridges",
+          "interiorStyle.pockets": "Solid with pockets",
+          "interiorStyle.hollow_tabs": "Hollow with retainer tabs",
+          "interiorStyle.hollow_cradle": "Hollow with component cradles",
+          "shellWall": "Outer shell wall",
+          "shellWall.title": "Thickness of the hollow outer wall ring on middle layers",
+          "ribWidth": "Retainer & bridge width",
+          "ribWidth.title": "Width of component retainer tabs, cradle walls, and connecting bridges",
           "frontStyle": "Front plate",
           "frontStyle.solid": "Solid (only component cutouts)",
           "frontStyle.vent_slots": "Ventilation slots",
@@ -525,6 +553,7 @@
           "col.rot": "Rot°",
           "col.mount": "Mount",
           "col.zOffset": "Z off",
+          "col.hold": "Hold",
           "col.chKind": "Type",
           "col.len": "Length",
           "col.w": "Width",
@@ -538,6 +567,12 @@
           "mount.front": "Front",
           "mount.back": "Back",
           "mount.custom": "Custom Z",
+          "hold.auto": "Default",
+          "hold.tabs": "Tabs",
+          "hold.cradle": "Cradle",
+          "hold.tabs_shelf": "Tabs + shelf",
+          "hold.cradle_shelf": "Cradle + shelf",
+          "hold.none": "Open",
           "chKind.channel": "Channel",
           "chKind.port": "Edge port",
           "fKind.hidden_back": "Hidden rear",
@@ -607,6 +642,9 @@
           "info.layers": "Layers",
           "info.layersVal": "{total} total ({mid} middle × {t} mm)",
           "info.components": "Components",
+          "info.interior": "Interior",
+          "info.interior.tabs": "Hollow · tabs ({wall} mm wall / {rib} mm ribs)",
+          "info.interior.cradle": "Hollow · cradles ({wall} mm wall / {rib} mm ribs)",
           "info.acrylic": "Acrylic (page 2)",
           "info.acrylicVal": "{n} window(s)",
           "info.fasteners": "Hardware",
@@ -643,7 +681,8 @@
           "comp-outside": "Component '{name}' extends outside the outer contour.",
           "comp-thin-wall": "Component '{name}' is closer than {min} mm to the outer edge.",
           "fastener-outside": "Fastener '{name}' is too close to the outer edge.",
-          "fastener-hits-comp": "Fastener '{name}' collides with component '{comp}'."
+          "fastener-hits-comp": "Fastener '{name}' collides with component '{comp}'.",
+          "hollow-island": "Layer L{n} split into {count} disconnected pieces — check ports/channels or switch component retainer."
         },
         "de": {
           "name": "Freiform-Gehäuse",
@@ -678,6 +717,15 @@
           "fitPlay": "Taschen-Spiel",
           "fitPlay.title": "Passungsspiel für Bauteiltaschen, Schrauben und Muttern",
 
+          "interiorStyle": "Innenaufbau",
+          "interiorStyle.title": "Massive Mittellagen mit Taschen oder hohler Außenrahmen mit leichten Bauteil-Haltestegen",
+          "interiorStyle.pockets": "Massiv mit Taschen",
+          "interiorStyle.hollow_tabs": "Hohl mit Haltenasen",
+          "interiorStyle.hollow_cradle": "Hohl mit Bauteil-Kragen",
+          "shellWall": "Außenrahmen-Wandstärke",
+          "shellWall.title": "Wandstärke des hohlen Außenrahmens der Mittellagen",
+          "ribWidth": "Haltesteg-Breite",
+          "ribWidth.title": "Breite der Bauteil-Haltenasen, Kragenwände und Verbindungsstege",
           "frontStyle": "Frontplatte",
           "frontStyle.solid": "Geschlossen (nur Bauteil-Ausschnitte)",
           "frontStyle.vent_slots": "Lüftungsschlitze",
@@ -833,6 +881,7 @@
           "col.rot": "Dreh°",
           "col.mount": "Bezug",
           "col.zOffset": "Z-Vers.",
+          "col.hold": "Halter",
           "col.chKind": "Typ",
           "col.len": "Länge",
           "col.w": "Breite",
@@ -846,6 +895,12 @@
           "mount.front": "Front",
           "mount.back": "Rückwand",
           "mount.custom": "Freies Z",
+          "hold.auto": "Standard",
+          "hold.tabs": "Nasen",
+          "hold.cradle": "Kragen",
+          "hold.tabs_shelf": "Nasen+Boden",
+          "hold.cradle_shelf": "Kragen+Boden",
+          "hold.none": "Offen",
           "chKind.channel": "Kanal",
           "chKind.port": "Rand-Port",
           "fKind.hidden_back": "Verdeckt",
@@ -915,6 +970,9 @@
           "info.layers": "Schichten",
           "info.layersVal": "{total} gesamt ({mid} Mitte × {t} mm)",
           "info.components": "Bauteile",
+          "info.interior": "Innenaufbau",
+          "info.interior.tabs": "Hohl · Haltenasen ({wall} mm Wand / {rib} mm Steg)",
+          "info.interior.cradle": "Hohl · Bauteil-Kragen ({wall} mm Wand / {rib} mm Steg)",
           "info.acrylic": "Acryl (Seite 2)",
           "info.acrylicVal": "{n} Fenster",
           "info.fasteners": "Schrauben/Teile",
@@ -951,7 +1009,8 @@
           "comp-outside": "Bauteil „{name}“ ragt über die Außenkontur hinaus.",
           "comp-thin-wall": "Bauteil „{name}“ liegt näher als {min} mm am Außenrand.",
           "fastener-outside": "Befestigung „{name}“ liegt zu nah am Außenrand.",
-          "fastener-hits-comp": "Befestigung „{name}“ kollidiert mit Bauteil „{comp}“."
+          "fastener-hits-comp": "Befestigung „{name}“ kollidiert mit Bauteil „{comp}“.",
+          "hollow-island": "Schicht L{n} zerfällt in {count} lose Teile — Ports/Kanäle prüfen oder Bauteil-Halterung anpassen."
         }
       }
     }
