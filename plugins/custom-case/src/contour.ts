@@ -290,3 +290,134 @@ export function autoPlaceFasteners(
     nut,
   }));
 }
+
+export interface ContourEdgeHit {
+  /** Closest point on the contour edge */
+  x: number;
+  y: number;
+  /** Outward unit normal pointing outside the CW contour */
+  nx: number;
+  ny: number;
+  /** Edge tangent angle in degrees (0..360, CW in Y-down) */
+  tangentDeg: number;
+  /** Outward normal angle in degrees (0..360, CW in Y-down) */
+  normalDeg: number;
+  /** Unsigned distance from query point to the edge */
+  dist: number;
+}
+
+/**
+ * Find the closest edge segment of a closed CW contour to (px, py) along with its exact
+ * outward unit normal and tangent/normal angles (for aligning ports/components to slanted edges).
+ */
+export function nearestContourEdge(px: number, py: number, contour: readonly [number, number][]): ContourEdgeHit | null {
+  if (contour.length < 3) return null;
+  const cw = signedArea(contour) >= 0;
+  let best: ContourEdgeHit | null = null;
+  for (let i = 0; i < contour.length; i++) {
+    const [ax, ay] = contour[i];
+    const [bx, by] = contour[(i + 1) % contour.length];
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) continue;
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (len * len)));
+    const qx = ax + t * dx;
+    const qy = ay + t * dy;
+    const dist = Math.hypot(px - qx, py - qy);
+    if (!best || dist < best.dist) {
+      // In Y-down coordinates, CW edge tangent (dx, dy) has outward normal (dy, -dx)
+      const sign = cw ? 1 : -1;
+      const nx = (sign * dy) / len;
+      const ny = (-sign * dx) / len;
+      const tangentDeg = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
+      const normalDeg = ((Math.atan2(ny, nx) * 180) / Math.PI + 360) % 360;
+      best = { x: round2(qx), y: round2(qy), nx, ny, tangentDeg: round2(tangentDeg), normalDeg: round2(normalDeg), dist };
+    }
+  }
+  return best;
+}
+
+/**
+ * Find the point on the outer contour furthest along a cardinal direction (for back-plate pry notch).
+ */
+export function contourEdgeByDir(
+  contour: readonly [number, number][],
+  dir: 'bottom' | 'top' | 'left' | 'right',
+): { x: number; y: number; nx: number; ny: number } | null {
+  if (contour.length < 3) return null;
+  const dx = dir === 'right' ? 1 : dir === 'left' ? -1 : 0;
+  const dy = dir === 'bottom' ? 1 : dir === 'top' ? -1 : 0;
+  const samples = [...contour, ...samplePerimeter(contour, 96)];
+  let best = samples[0];
+  let bestScore = -Infinity;
+  for (const pt of samples) {
+    // Reward projection along dir while preferring centrality on the perpendicular axis
+    const along = pt[0] * dx + pt[1] * dy;
+    const perp = Math.abs(pt[0] * dy - pt[1] * dx);
+    const score = along - perp * 0.12;
+    if (score > bestScore) {
+      bestScore = score;
+      best = pt;
+    }
+  }
+  const hit = nearestContourEdge(best[0], best[1], contour);
+  return hit ? { x: hit.x, y: hit.y, nx: hit.nx, ny: hit.ny } : { x: round2(best[0]), y: round2(best[1]), nx: dx, ny: dy };
+}
+
+/**
+ * Compute an inset lanyard/keychain eyelet point at a chosen corner of an arbitrary freeform contour,
+ * plus the outward normal toward the closest contour edge (for the internal cord slot).
+ */
+export function contourLanyardPoint(
+  contour: [number, number][],
+  pos: 'top_left' | 'top_right' | 'bottom_left' | 'bottom_right' | 'top_center',
+  insetMm: number,
+): { x: number; y: number; nx: number; ny: number } | null {
+  if (contour.length < 3) return null;
+  let insetPoly: [number, number][] = [];
+  try {
+    const subs = host.offset({ subs: [polygon(contour)], delta: -Math.max(2.5, insetMm), join: 'round' });
+    let bestA = 0;
+    for (const sp of subs) {
+      const pts: [number, number][] = sp.nodes.map((n) => [n.x, n.y]);
+      const a = Math.abs(signedArea(pts));
+      if (a > bestA) {
+        bestA = a;
+        insetPoly = pts;
+      }
+    }
+  } catch {
+    insetPoly = [];
+  }
+  if (insetPoly.length < 3) {
+    const b = polyBounds(contour);
+    const s = Math.max(0.4, 1 - (2 * insetMm) / Math.max(10, Math.min(b.w, b.h)));
+    insetPoly = contour.map(([x, y]) => [x * s, y * s]);
+  }
+  const dirMap: Record<typeof pos, [number, number]> = {
+    top_left: [-0.707, -0.707],
+    top_right: [0.707, -0.707],
+    bottom_left: [-0.707, 0.707],
+    bottom_right: [0.707, 0.707],
+    top_center: [0, -1],
+  };
+  const [tx, ty] = dirMap[pos];
+  const candidates = [...insetPoly, ...samplePerimeter(insetPoly, 48)];
+  let best = candidates[0];
+  let bestScore = -Infinity;
+  for (const c of candidates) {
+    const proj = c[0] * tx + c[1] * ty - (pos === 'top_center' ? Math.abs(c[0]) * 0.4 : 0);
+    if (proj > bestScore) {
+      bestScore = proj;
+      best = c;
+    }
+  }
+  const hit = nearestContourEdge(best[0], best[1], contour);
+  return {
+    x: round2(best[0]),
+    y: round2(best[1]),
+    nx: hit ? hit.nx : tx,
+    ny: hit ? hit.ny : ty,
+  };
+}

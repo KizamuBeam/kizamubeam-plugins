@@ -172,6 +172,7 @@ export const BUILTIN_COMPONENTS: ComponentDef[] = [
       { role: 'front', shape: { kind: 'rect', w: 31.5, h: 17.5, r: 0.8 } },
       { role: 'recess', shape: { kind: 'rect', w: 35.2, h: 21.8, r: 1.2 }, z0: 0, z1: 2.5 },
       { role: 'pocket', shape: { kind: 'rect', w: 35.6, h: 33.8, r: 1.0 }, z0: 0, z1: 6.0 },
+      { role: 'pocket', shape: { kind: 'rect', w: 14.0, h: 5.5, r: 1.0 }, x: 0, y: -18.5, z0: 1.5, z1: 6.0, tag: 'pinheader' },
       { role: 'hole', shape: { kind: 'holes', pts: fourHoles(30.0, 29.0, 2.2), dia: 2.2 }, z0: 0, z1: 6.0 },
     ],
   },
@@ -190,6 +191,7 @@ export const BUILTIN_COMPONENTS: ComponentDef[] = [
       { role: 'front', shape: { kind: 'rect', w: 24.5, h: 13.5, r: 0.8 } },
       { role: 'recess', shape: { kind: 'rect', w: 28.2, h: 17.8, r: 1.0 }, z0: 0, z1: 2.5 },
       { role: 'pocket', shape: { kind: 'rect', w: 27.6, h: 28.0, r: 1.0 }, z0: 0, z1: 5.5 },
+      { role: 'pocket', shape: { kind: 'rect', w: 13.0, h: 5.0, r: 1.0 }, x: 0, y: -15.5, z0: 1.5, z1: 5.5, tag: 'pinheader' },
       { role: 'hole', shape: { kind: 'holes', pts: fourHoles(23.0, 23.0, 2.2), dia: 2.2 }, z0: 0, z1: 5.5 },
     ],
   },
@@ -208,6 +210,7 @@ export const BUILTIN_COMPONENTS: ComponentDef[] = [
       { role: 'front', shape: { kind: 'rect', w: 28.0, h: 28.0, r: 0.8 } },
       { role: 'recess', shape: { kind: 'rect', w: 31.8, h: 31.8, r: 1.2 }, z0: 0, z1: 2.5 },
       { role: 'pocket', shape: { kind: 'rect', w: 32.5, h: 43.5, r: 1.0 }, z0: 0, z1: 6.5 },
+      { role: 'pocket', shape: { kind: 'rect', w: 23.0, h: 5.5, r: 1.0 }, x: 0, y: -23.5, z0: 1.5, z1: 6.5, tag: 'pinheader' },
       { role: 'hole', shape: { kind: 'holes', pts: fourHoles(27.0, 38.0, 2.5), dia: 2.5 }, z0: 0, z1: 6.5 },
     ],
   },
@@ -226,6 +229,7 @@ export const BUILTIN_COMPONENTS: ComponentDef[] = [
       { role: 'front', shape: { kind: 'rect', w: 31.0, h: 38.0, r: 0.8 } },
       { role: 'recess', shape: { kind: 'rect', w: 34.8, h: 41.8, r: 1.2 }, z0: 0, z1: 2.5 },
       { role: 'pocket', shape: { kind: 'rect', w: 35.5, h: 56.5, r: 1.0 }, z0: 0, z1: 7.0 },
+      { role: 'pocket', shape: { kind: 'rect', w: 23.0, h: 5.5, r: 1.0 }, x: 0, y: -30.0, z0: 1.5, z1: 7.0, tag: 'pinheader' },
       { role: 'hole', shape: { kind: 'holes', pts: fourHoles(30.0, 50.0, 2.5), dia: 2.5 }, z0: 0, z1: 7.0 },
     ],
   },
@@ -244,6 +248,7 @@ export const BUILTIN_COMPONENTS: ComponentDef[] = [
       { role: 'front', shape: { kind: 'rect', w: 25.0, h: 50.0, r: 0.6 } },
       { role: 'recess', shape: { kind: 'rect', w: 28.8, h: 53.8, r: 1.0 }, z0: 0, z1: 2.5 },
       { role: 'pocket', shape: { kind: 'rect', w: 32.0, h: 65.5, r: 1.0 }, z0: 0, z1: 5.5 },
+      { role: 'pocket', shape: { kind: 'rect', w: 22.0, h: 6.0, r: 1.0 }, x: 0, y: 34.5, z0: 1.5, z1: 5.5, tag: 'pinheader' },
     ],
   },
   {
@@ -259,6 +264,7 @@ export const BUILTIN_COMPONENTS: ComponentDef[] = [
     zones: [
       { role: 'front', shape: { kind: 'rect', w: 32.4, h: 32.4, r: 0.5 } },
       { role: 'pocket', shape: { kind: 'rect', w: 33.0, h: 33.0, r: 0.5 }, z0: 0, z1: 11.0 },
+      { role: 'pocket', shape: { kind: 'rect', w: 15.0, h: 6.0, r: 1.0 }, x: 0, y: -18.5, z0: 4.0, z1: 11.0, tag: 'pinheader' },
     ],
   },
 
@@ -276,6 +282,7 @@ export const BUILTIN_COMPONENTS: ComponentDef[] = [
     zones: [
       { role: 'front', shape: { kind: 'circle', dia: 5.5 } },
       { role: 'pocket', shape: { kind: 'rect', w: 8.5, h: 8.5, r: 1.0 }, z0: 0, z1: 5.5 },
+      { role: 'pocket', shape: { kind: 'rect', w: 11.0, h: 6.0, r: 0.8 }, z0: 2.0, z1: 5.5, tag: 'pinheader' },
     ],
   },
   {
@@ -293,6 +300,7 @@ export const BUILTIN_COMPONENTS: ComponentDef[] = [
       { role: 'front', shape: { kind: 'circle', dia: 5.5 }, x: 0, y: 0 },
       { role: 'front', shape: { kind: 'circle', dia: 5.5 }, x: 10.5, y: 0 },
       { role: 'pocket', shape: { kind: 'rect', w: 31.0, h: 9.0, r: 1.2 }, z0: 0, z1: 5.5 },
+      { role: 'pocket', shape: { kind: 'rect', w: 33.5, h: 6.5, r: 1.0 }, z0: 2.0, z1: 5.5, tag: 'pinheader' },
     ],
   },
   {
@@ -308,6 +316,7 @@ export const BUILTIN_COMPONENTS: ComponentDef[] = [
     zones: [
       { role: 'front', shape: { kind: 'circle', dia: 10.2 } },
       { role: 'pocket', shape: { kind: 'rect', w: 14.0, h: 14.0, r: 1.2 }, z0: 0, z1: 8.0 },
+      { role: 'pocket', shape: { kind: 'rect', w: 16.5, h: 8.0, r: 1.0 }, z0: 3.0, z1: 8.0, tag: 'pinheader' },
     ],
   },
   {

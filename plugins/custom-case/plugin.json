@@ -2,7 +2,7 @@
   "format": "kizamubeam-pack",
   "formatVersion": 2,
   "id": "org.kizamubeam.custom-case",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minApp": "2.9.14",
   "name": {
     "en": "Custom Case",
@@ -13,12 +13,12 @@
     "pt-BR": "Caixa sob medida"
   },
   "description": {
-    "en": "Freeform stacked laser-cut electronics enclosure builder from any canvas contour — with 36 built-in maker modules, multi-layer pockets and automatic internal webs, separate page-2 acrylic windows, hidden rear screws, custom component import (JSON, SVG, KiCad, STL/OBJ, selection) and synced user library.",
-    "de": "Freiform-Schichtgehäuse-Baukasten aus jeder Kontur der Arbeitsfläche — mit 36 eingebauten Maker-Modulen, mehrstufigen Taschen und automatischen Holzstegen, separatem Acrylfenster auf Seite 2, verdeckter Rückseiten-Verschraubung, Komponenten-Import (JSON, SVG, KiCad, STL/OBJ, Auswahl) und synchronisierter eigener Bibliothek.",
-    "es": "Constructor de carcasas electrónicas apiladas en forma libre a partir de cualquier contorno del lienzo — con 36 módulos integrados, cavidades multicapa con nervios automáticos, ventana acrílica en página 2, tornillos ocultos traseros, importación de componentes (JSON, SVG, KiCad, STL/OBJ, selección) y biblioteca sincronizada.",
-    "fr": "Constructeur de boîtiers électroniques empilés de forme libre à partir de n'importe quel contour — avec 36 modules intégrés, poches multicouches et cloisons automatiques, fenêtre acrylique en page 2, vis arrière invisibles, import de composants (JSON, SVG, KiCad, STL/OBJ, sélection) et bibliothèque synchronisée.",
-    "it": "Costruttore di custodie elettroniche a strati a forma libera da qualsiasi contorno — con 36 moduli integrati, tasche multistrato con nervature automatiche, finestra acrilica a pagina 2, viti posteriori nascoste, importazione componenti (JSON, SVG, KiCad, STL/OBJ, selezione) e libreria sincronizzata.",
-    "pt-BR": "Construtor de caixas eletrônicas em camadas de forma livre a partir de qualquer contorno — com 36 módulos integrados, cavidades multicamadas e divisórias automáticas, janela acrílica na página 2, parafusos traseiros ocultos, importação de componentes (JSON, SVG, KiCad, STL/OBJ, seleção) e biblioteca sincronizada."
+    "en": "Freeform stacked laser-cut electronics enclosure builder from any canvas contour — with 36 built-in maker modules, pinheader/plug clearances, separate page-2 acrylic windows, hidden rear screws, removable back notch & lanyard eyelet, custom component import (JSON, SVG, KiCad, STL/OBJ, selection) and synced user library.",
+    "de": "Freiform-Schichtgehäuse-Baukasten aus jeder Kontur der Arbeitsfläche — mit 36 Maker-Modulen, Pinheader-/Stecker-Freiräumen, Acrylfenster auf Seite 2, verdeckter Rückseiten-Verschraubung, Rückdeckel-Kerbe & Lanyard-Öse, Komponenten-Import (JSON, SVG, KiCad, STL/OBJ, Auswahl) und synchronisierter eigener Bibliothek.",
+    "es": "Constructor de carcasas electrónicas apiladas en forma libre a partir de cualquier contorno del lienzo — con 36 módulos integrados, holguras de pines/conectores, ventana acrílica en página 2, tornillos ocultos traseros, muesca trasera y ojal de cordón, importación de componentes (JSON, SVG, KiCad, STL/OBJ, selección) y biblioteca sincronizada.",
+    "fr": "Constructeur de boîtiers électroniques empilés de forme libre à partir de n'importe quel contour — avec 36 modules intégrés, dégagements connecteurs/broches, fenêtre acrylique en page 2, vis arrière invisibles, encoche de couvercle et œillet dragonne, import de composants (JSON, SVG, KiCad, STL/OBJ, sélection) et bibliothèque synchronisée.",
+    "it": "Costruttore di custodie elettroniche a strati a forma libera da qualsiasi contorno — con 36 moduli integrati, spazi per pin/connettori, finestra acrilica a pagina 2, viti posteriori nascoste, tacca coperchio e occhiello laccetto, importazione componenti (JSON, SVG, KiCad, STL/OBJ, selezione) e libreria sincronizzata.",
+    "pt-BR": "Construtor de caixas eletrônicas em camadas de forma livre a partir de qualquer contorno — com 36 módulos integrados, folgas para pinos/conectores, janela acrílica na página 2, parafusos traseiros ocultos, entalhe traseiro e ilhós de cordão, importação de componentes (JSON, SVG, KiCad, STL/OBJ, seleção) e biblioteca sincronizada."
   },
   "author": "KizamuBeam",
   "build": [
@@ -62,6 +62,10 @@
 
         { "key": "frontStyle", "type": "enum", "options": ["solid", "vent_slots", "vent_hex", "none"], "def": "solid", "section": "sec.stack" },
         { "key": "backStyle", "type": "enum", "options": ["solid", "vent_slots", "vent_hex", "none"], "def": "solid", "section": "sec.stack" },
+        { "key": "backNotch", "type": "enum", "options": ["auto", "bottom", "top", "left", "right", "none"], "def": "auto", "section": "sec.stack", "showIf": { "ne": ["backStyle", "none"] } },
+        { "key": "lanyard", "type": "enum", "options": ["none", "top_left", "top_right", "bottom_left", "bottom_right", "top_center"], "def": "none", "section": "sec.stack" },
+        { "key": "lanyardDia", "type": "length", "min": 2.0, "max": 10.0, "def": 4.0, "section": "sec.stack", "showIf": { "ne": ["lanyard", "none"] } },
+        { "key": "pinClearance", "type": "bool", "def": true, "section": "sec.stack" },
         { "key": "minMiddleLayers", "type": "int", "min": 1, "max": 20, "def": 2, "section": "sec.stack" },
         { "key": "extraLayers", "type": "int", "min": 0, "max": 10, "def": 0, "section": "sec.stack" },
         { "key": "generateAcrylic", "type": "bool", "def": true, "section": "sec.stack" },
@@ -155,6 +159,7 @@
             "removeTitle": "components.remove",
             "rowActions": [
               { "id": "rotComp", "label": "rowAction.rot", "title": "rowAction.rot.title" },
+              { "id": "alignCompEdge", "label": "rowAction.edge", "title": "rowAction.edge.title" },
               { "id": "dupComp", "label": "rowAction.dup", "title": "rowAction.dup.title" }
             ]
           },
@@ -174,7 +179,10 @@
             ],
             "select": true,
             "remove": true,
-            "removeTitle": "channels.remove"
+            "removeTitle": "channels.remove",
+            "rowActions": [
+              { "id": "alignChEdge", "label": "rowAction.edge", "title": "rowAction.edge.title" }
+            ]
           },
           {
             "param": "fasteners",
@@ -253,7 +261,7 @@
             { "id": "back", "label": "view.back" }
           ],
           "height": 420,
-          "help": ["help.drag", "help.rotate", "help.layers", "help.side", "help.delete"]
+          "help": ["help.drag", "help.channel", "help.rotate", "help.edge", "help.layers", "help.side", "help.delete"]
         },
         "steps": [
           {
@@ -269,6 +277,10 @@
               "fitPlay",
               "frontStyle",
               "backStyle",
+              "backNotch",
+              "lanyard",
+              "lanyardDia",
+              "pinClearance",
               "minMiddleLayers",
               "extraLayers",
               "generateAcrylic",
@@ -368,6 +380,25 @@
           "backStyle.vent_slots": "Ventilation slots",
           "backStyle.vent_hex": "Hexagonal vents",
           "backStyle.none": "None (open back)",
+          "backNotch": "Back-cover pry notch",
+          "backNotch.title": "Fingernail notch on the back plate edge for easy opening (Auto enables it when magnets are used)",
+          "backNotch.auto": "Auto (with magnets)",
+          "backNotch.bottom": "Bottom edge",
+          "backNotch.top": "Top edge",
+          "backNotch.left": "Left edge",
+          "backNotch.right": "Right edge",
+          "backNotch.none": "None",
+          "lanyard": "Lanyard / keychain eyelet",
+          "lanyard.title": "Through-hole with internal middle-layer cord slot for a lanyard or keychain ring",
+          "lanyard.none": "None",
+          "lanyard.top_left": "Top left",
+          "lanyard.top_right": "Top right",
+          "lanyard.bottom_left": "Bottom left",
+          "lanyard.bottom_right": "Bottom right",
+          "lanyard.top_center": "Top centre",
+          "lanyardDia": "Eyelet diameter",
+          "pinClearance": "Pinheader & plug clearances",
+          "pinClearance.title": "Add solder-leg / pinheader relief pockets for displays & buttons and wider outer USB plug-boot clearance",
           "minMiddleLayers": "Min. middle layers",
           "extraLayers": "Extra middle layers",
           "generateAcrylic": "Acrylic window (page 2)",
@@ -528,6 +559,8 @@
 
           "rowAction.rot": "90°",
           "rowAction.rot.title": "Rotate by 90°",
+          "rowAction.edge": "Edge",
+          "rowAction.edge.title": "Align to nearest outer contour edge",
           "rowAction.dup": "Dup",
           "rowAction.dup.title": "Duplicate",
           "rowAction.place": "+ Place",
@@ -540,8 +573,10 @@
           "view.side": "Z-Stack",
           "view.back": "Back",
 
-          "help.drag": "Drag handles to move components, channels and fasteners (Shift = fine).",
+          "help.drag": "Drag handles with magnetic snapping to move components, channels & fasteners (Shift = free/fine).",
+          "help.channel": "Drag cable-channel end handles to stretch and rotate channels between any two points.",
           "help.rotate": "Double-click or press R to rotate the selected item by 90°.",
+          "help.edge": "Press E (or click Edge) to align the selected component or channel to the nearest contour edge.",
           "help.layers": "In Layer view, click L1–Ln or use Arrow keys to inspect every plate.",
           "help.side": "In Z-Stack view, drag components vertically to adjust Z depth.",
           "help.delete": "Press Delete / Backspace to remove the selected item.",
@@ -597,6 +632,7 @@
           "msg.imported3d": "3D component '{name}' imported ({w}×{d}×{h} mm).",
           "msg.libEmpty": "Your user library is empty.",
           "msg.exported": "Exported {n} component(s) as JSON.",
+          "msg.alignedEdge": "Aligned to nearest contour edge.",
 
           "contour-missing": "Select a closed outer contour on the canvas and click 'Contour from selection'.",
           "material-none": "The active layer has no material assigned.",
@@ -652,6 +688,25 @@
           "backStyle.vent_slots": "Lüftungsschlitze",
           "backStyle.vent_hex": "Wabenlüftung",
           "backStyle.none": "Keine (offene Rückseite)",
+          "backNotch": "Rückdeckel-Kerbe",
+          "backNotch.title": "Fingernagel-Kerbe am Rand der Rückwand zum einfachen Abheben (Auto aktiviert sie bei Magneten)",
+          "backNotch.auto": "Automatisch (bei Magneten)",
+          "backNotch.bottom": "Unterkante",
+          "backNotch.top": "Oberkante",
+          "backNotch.left": "Linke Kante",
+          "backNotch.right": "Rechte Kante",
+          "backNotch.none": "Keine",
+          "lanyard": "Lanyard- / Schlüsselbund-Öse",
+          "lanyard.title": "Durchgangsloch mit innenliegendem Schnurschlitz in den Mittellagen für Trageband oder Ring",
+          "lanyard.none": "Keine",
+          "lanyard.top_left": "Oben links",
+          "lanyard.top_right": "Oben rechts",
+          "lanyard.bottom_left": "Unten links",
+          "lanyard.bottom_right": "Unten rechts",
+          "lanyard.top_center": "Oben mittig",
+          "lanyardDia": "Ösen-Durchmesser",
+          "pinClearance": "Pinheader- & Stecker-Freiräume",
+          "pinClearance.title": "Lötbein-/Pinheader-Taschen für Displays & Taster sowie breitere äußere USB-Stecker-Freimachung",
           "minMiddleLayers": "Min. Mittellagen",
           "extraLayers": "Zusätzliche Mittellagen",
           "generateAcrylic": "Acrylfenster (Seite 2)",
@@ -812,6 +867,8 @@
 
           "rowAction.rot": "90°",
           "rowAction.rot.title": "Um 90° drehen",
+          "rowAction.edge": "Kante",
+          "rowAction.edge.title": "An nächster Konturkante ausrichten",
           "rowAction.dup": "Dup",
           "rowAction.dup.title": "Duplizieren",
           "rowAction.place": "+ Einfügen",
@@ -824,8 +881,10 @@
           "view.side": "Z-Schnitt",
           "view.back": "Rückseite",
 
-          "help.drag": "Anfasser ziehen zum Verschieben von Bauteilen, Kanälen & Schrauben (Shift = fein).",
+          "help.drag": "Anfasser ziehen mit Magnet-Snapping zum Verschieben (Shift = frei/fein).",
+          "help.channel": "Endpunkte eines Kabelkanals ziehen, um Länge und Winkel direkt zwischen zwei Punkten aufzuspannen.",
           "help.rotate": "Doppelklick oder Taste R dreht das gewählte Element um 90°.",
+          "help.edge": "Taste E (oder „Kante“) richtet das gewählte Bauteil bzw. den Kanal an der nächsten Konturkante aus.",
           "help.layers": "In „Schicht“ L1–Ln anklicken oder Pfeiltasten nutzen, um jede Lage zu prüfen.",
           "help.side": "In „Z-Schnitt“ Bauteile vertikal ziehen, um die Z-Tiefe anzupassen.",
           "help.delete": "Entf / Backspace entfernt das gewählte Element.",
@@ -881,6 +940,7 @@
           "msg.imported3d": "3D-Komponente „{name}“ importiert ({w}×{d}×{h} mm).",
           "msg.libEmpty": "Die eigene Bibliothek ist noch leer.",
           "msg.exported": "{n} Komponente(n) als JSON exportiert.",
+          "msg.alignedEdge": "An nächster Konturkante ausgerichtet.",
 
           "contour-missing": "Markiere zuerst eine geschlossene Kontur auf der Arbeitsfläche und klicke auf „Kontur aus Auswahl“.",
           "material-none": "Der aktive Layer hat kein Material zugewiesen.",
