@@ -19,12 +19,15 @@ import {
   uniqueId,
 } from './importers';
 import {
+  alignChannelToEdge,
+  alignComponentToEdge,
   channelLayerNums,
   planCase,
   readChannels,
   readComponents,
   readFasteners,
   readUserLibrary,
+  resolveDef,
   round2,
   writeChannels,
   writeComponents,
@@ -405,6 +408,23 @@ definePlugin<P>({
       const next = [...comps];
       next[row] = { ...next[row], rot: (next[row].rot + 90) % 360 };
       return { patch: { components: writeComponents(next) }, select: { components: row, channels: -1, fasteners: -1 } };
+    }
+    if (action === 'alignCompEdge' && typeof row === 'number' && comps[row]) {
+      if (contour.length < 3) return { message: { code: 'msg.contourFirst' } };
+      const def = resolveDef(comps[row], lib);
+      const aligned = alignComponentToEdge(comps[row], def, contour, params.minWall);
+      if (!aligned) return null;
+      const next = [...comps];
+      next[row] = aligned;
+      return { patch: { components: writeComponents(next) }, select: { components: row, channels: -1, fasteners: -1 }, message: { code: 'msg.alignedEdge' } };
+    }
+    if (action === 'alignChEdge' && typeof row === 'number' && chans[row]) {
+      if (contour.length < 3) return { message: { code: 'msg.contourFirst' } };
+      const aligned = alignChannelToEdge(chans[row], contour, params.minWall);
+      if (!aligned) return null;
+      const next = [...chans];
+      next[row] = aligned;
+      return { patch: { channels: writeChannels(next) }, select: { channels: row, components: -1, fasteners: -1 }, message: { code: 'msg.alignedEdge' } };
     }
     if (action === 'dupFast' && typeof row === 'number' && fasts[row]) {
       const src = fasts[row];

@@ -107,14 +107,15 @@ function shapeToSubs(shape: ZoneShape, extraClearance = 0, scaleW = 1, scaleH = 
   return [];
 }
 
-/** Build a port breakout cutter that reaches past the outer contour boundary */
+/** Build a port breakout cutter that reaches past the outer contour boundary, with optional outer plug-boot clearance */
 function portBreakoutSubs(
   zone: ComponentZone,
   rc: ResolvedComponent,
   reach: number,
   extraClearance: number,
+  plugBootClearance = false,
 ): SubPath[] {
-  const pad = Math.max(0, extraClearance + (zone.clearance ?? 0));
+  const pad = Math.max(0, extraClearance + (zone.clearance ?? 0) + (plugBootClearance ? 1.0 : 0));
   const dir: PortDir = zone.dir ?? 'bottom';
   const baseW = zone.shape.kind === 'rect' ? zone.shape.w : zone.shape.kind === 'circle' ? zone.shape.dia : 10;
   const baseH = zone.shape.kind === 'rect' ? zone.shape.h : zone.shape.kind === 'circle' ? zone.shape.dia : 6;
@@ -367,6 +368,7 @@ export function buildCase(p: P, workArea: { width: number; height: number } | nu
       const scaleH = isScalable && def.depth > 0 ? rc.effD / def.depth : 1;
 
       for (const zone of def.zones) {
+        if (zone.tag === 'pinheader' && !plan.pinClearance) continue;
         if (zone.role === 'front') {
           if (layer.kind !== 'front') continue;
           const subs = shapeToSubs(zone.shape, plan.fitPlay / 2 + (zone.clearance ?? 0), zone.scalable ? scaleW : 1, zone.scalable ? scaleH : 1);
@@ -393,7 +395,7 @@ export function buildCase(p: P, workArea: { width: number; height: number } | nu
         if (!zOverlapsLayer(z0, z1, layer)) continue;
 
         if (zone.role === 'port') {
-          const portSubs = portBreakoutSubs(zone, rc, reach, plan.fitPlay / 2);
+          const portSubs = portBreakoutSubs(zone, rc, reach, plan.fitPlay / 2, plan.pinClearance);
           cutters.push(...portSubs);
           if (p.portLabels && rc.placed.label) {
             // Subtle engraved port hint just inside the component
@@ -448,6 +450,30 @@ export function buildCase(p: P, workArea: { width: number; height: number } | nu
         cutters.push(fc);
         avoidVents.push(fc);
       }
+    }
+
+    // 3b. Lanyard / keychain eyelet (through-hole on all plates + internal cord slot in middle layers)
+    if (plan.lanyardHole) {
+      const lh = plan.lanyardHole;
+      const holeCut = circle(lh.x, lh.y, (lh.dia + plan.fitPlay) / 2);
+      cutters.push(holeCut);
+      avoidVents.push(holeCut);
+      if (layer.kind === 'middle') {
+        // Narrow cord slot in middle layers to outer edge so a lanyard string loops cleanly inside the case wall
+        const slotW = Math.max(1.8, Math.min(lh.dia * 0.65, 3.0));
+        const slotLen = Math.max(10, plan.minWall + lh.dia + 6);
+        const angleDeg = ((Math.atan2(lh.ny, lh.nx) * 180) / Math.PI + 360) % 360;
+        const localSlot = xformSub(roundedRect(slotLen, slotW, slotW / 2), slotLen / 2, 0, 0);
+        cutters.push(xformSub(localSlot, lh.x, lh.y, angleDeg));
+      }
+    }
+
+    // 3c. Removable back-cover fingernail pry notch on back plate edge
+    if (layer.kind === 'back' && plan.backNotchPoint) {
+      const bn = plan.backNotchPoint;
+      const notchCut = circle(bn.x + bn.nx * (bn.r * 0.35), bn.y + bn.ny * (bn.r * 0.35), bn.r);
+      cutters.push(notchCut);
+      avoidVents.push(notchCut);
     }
 
     // 4. Optional front/back ventilation pattern

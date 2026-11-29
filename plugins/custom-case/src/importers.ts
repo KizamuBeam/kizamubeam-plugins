@@ -138,6 +138,7 @@ function normalizeZone(raw: unknown, defaultH: number): ComponentZone | null {
     ...(dir ? { dir } : {}),
     ...(clearance ? { clearance } : {}),
     ...(z.scalable === true ? { scalable: true } : {}),
+    ...(z.tag === 'pinheader' ? { tag: 'pinheader' as const } : {}),
   };
 }
 
@@ -350,18 +351,94 @@ function parseSvgPath(d: string): [number, number][][] {
       x = ax2;
       y = ay2;
     } else if (cmd === 'A' || cmd === 'a') {
-      // Approximate arc endpoints smoothly enough for pockets
-      num(); num(); num(); num(); num();
-      const nx = num(), ny = num();
-      x = cmd === 'a' ? x + nx : nx;
-      y = cmd === 'a' ? y + ny : ny;
-      cur.push([x, y]);
+      const rx = num(), ry = num(), rot = num(), largeArc = num(), sweep = num(), nx = num(), ny = num();
+      const ex = cmd === 'a' ? x + nx : nx;
+      const ey = cmd === 'a' ? y + ny : ny;
+      cur.push(...sampleSvgArc(x, y, rx, ry, rot, largeArc !== 0, sweep !== 0, ex, ey));
+      x = ex;
+      y = ey;
     } else {
       i++;
     }
   }
   if (cur.length >= 3) polys.push(cur);
   return polys;
+}
+
+/** Sample an SVG elliptical arc (W3C SVG 1.1 endpoint-to-center parameterization) into smooth points */
+function sampleSvgArc(
+  x1: number,
+  y1: number,
+  rxIn: number,
+  ryIn: number,
+  rotDeg: number,
+  largeArc: boolean,
+  sweep: boolean,
+  x2: number,
+  y2: number,
+): [number, number][] {
+  if (Math.hypot(x2 - x1, y2 - y1) < 1e-6) return [];
+  let rx = Math.abs(rxIn);
+  let ry = Math.abs(ryIn);
+  if (rx < 1e-6 || ry < 1e-6) return [[x2, y2]];
+
+  const phi = (rotDeg * Math.PI) / 180;
+  const cosP = Math.cos(phi);
+  const sinP = Math.sin(phi);
+  const dx2 = (x1 - x2) / 2;
+  const dy2 = (y1 - y2) / 2;
+  const x1p = cosP * dx2 + sinP * dy2;
+  const y1p = -sinP * dx2 + cosP * dy2;
+
+  // Ensure radii are large enough to reach both endpoints
+  const lambda = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry);
+  if (lambda > 1) {
+    const s = Math.sqrt(lambda);
+    rx *= s;
+    ry *= s;
+  }
+
+  const rx2 = rx * rx;
+  const ry2 = ry * ry;
+  const x1p2 = x1p * x1p;
+  const y1p2 = y1p * y1p;
+  const num = Math.max(0, rx2 * ry2 - rx2 * y1p2 - ry2 * x1p2);
+  const den = rx2 * y1p2 + ry2 * x1p2;
+  const sign = largeArc === sweep ? -1 : 1;
+  const k = den > 1e-12 ? sign * Math.sqrt(num / den) : 0;
+  const cxp = (k * rx * y1p) / ry;
+  const cyp = (-k * ry * x1p) / rx;
+
+  const cx = cosP * cxp - sinP * cyp + (x1 + x2) / 2;
+  const cy = sinP * cxp + cosP * cyp + (y1 + y2) / 2;
+
+  const angleVec = (ux: number, uy: number, vx: number, vy: number) => {
+    const dot = ux * vx + uy * vy;
+    const len = Math.hypot(ux, uy) * Math.hypot(vx, vy);
+    const c = len > 1e-12 ? Math.max(-1, Math.min(1, dot / len)) : 1;
+    const a = Math.acos(c);
+    return ux * vy - uy * vx < 0 ? -a : a;
+  };
+
+  const ux = (x1p - cxp) / rx;
+  const uy = (y1p - cyp) / ry;
+  const vx = (-x1p - cxp) / rx;
+  const vy = (-y1p - cyp) / ry;
+
+  const theta1 = angleVec(1, 0, ux, uy);
+  let dTheta = angleVec(ux, uy, vx, vy);
+  if (!sweep && dTheta > 0) dTheta -= 2 * Math.PI;
+  else if (sweep && dTheta < 0) dTheta += 2 * Math.PI;
+
+  const steps = Math.max(6, Math.min(32, Math.ceil(Math.abs(dTheta) / (Math.PI / 12))));
+  const out: [number, number][] = [];
+  for (let s = 1; s <= steps; s++) {
+    const t = theta1 + (dTheta * s) / steps;
+    const ct = Math.cos(t);
+    const st = Math.sin(t);
+    out.push([cx + cosP * rx * ct - sinP * ry * st, cy + sinP * rx * ct + cosP * ry * st]);
+  }
+  return out;
 }
 
 /** Import an SVG document as a ComponentDef (centred on 0,0 in mm) */
@@ -562,6 +639,54 @@ function findChild(node: SExpr[], head: string): SExpr[] | null {
   return null;
 }
 
+/** Sample a true circular arc through 3 points (KiCad 6+ gr_arc / fp_arc: start, mid, end) */
+function sampleThreePointArc(p0: [number, number], p1: [number, number], p2: [number, number]): [number, number][] {
+  const [ax, ay] = p0;
+  const [bx, by] = p1;
+  const [cx, cy] = p2;
+  const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+  if (Math.abs(d) < 1e-6) return [p0, p1, p2];
+  const a2 = ax * ax + ay * ay;
+  const b2 = bx * bx + by * by;
+  const c2 = cx * cx + cy * cy;
+  const ux = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d;
+  const uy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
+  const r = Math.hypot(ax - ux, ay - uy);
+  if (!Number.isFinite(r) || r < 0.05 || r > 5000) return [p0, p1, p2];
+
+  const a0 = Math.atan2(ay - uy, ax - ux);
+  const a1 = Math.atan2(by - uy, bx - ux);
+  const a2Ang = Math.atan2(cy - uy, cx - ux);
+  const normPos = (ang: number) => ((ang % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  // Check whether going CCW (increasing angle) from a0 to a2 passes through a1
+  const ccwMid = normPos(a1 - a0);
+  const ccwEnd = normPos(a2Ang - a0);
+  const sweep = ccwMid <= ccwEnd ? ccwEnd : ccwEnd - 2 * Math.PI;
+  const steps = Math.max(6, Math.min(24, Math.ceil(Math.abs(sweep) / (Math.PI / 12))));
+  const out: [number, number][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const ang = a0 + (sweep * i) / steps;
+    out.push([ux + r * Math.cos(ang), uy + r * Math.sin(ang)]);
+  }
+  return out;
+}
+
+/** Sample a circular arc given center, start point, and signed sweep angle in degrees (KiCad 5) */
+function sampleCenterAngleArc(center: [number, number], start: [number, number], sweepDeg: number): [number, number][] {
+  const [ux, uy] = center;
+  const r = Math.hypot(start[0] - ux, start[1] - uy);
+  if (r < 0.05) return [start];
+  const a0 = Math.atan2(start[1] - uy, start[0] - ux);
+  const sweep = (sweepDeg * Math.PI) / 180;
+  const steps = Math.max(6, Math.min(24, Math.ceil(Math.abs(sweep) / (Math.PI / 12))));
+  const out: [number, number][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const ang = a0 + (sweep * i) / steps;
+    out.push([ux + r * Math.cos(ang), uy + r * Math.sin(ang)]);
+  }
+  return out;
+}
+
 /** Chain unordered 2D line segments into closed loop(s) */
 function chainSegments(segs: [[number, number], [number, number]][]): [number, number][][] {
   const used = new Uint8Array(segs.length);
@@ -700,9 +825,23 @@ export function importKiCadComponent(text: string, name: string, defaultHeight =
         const st = findChild(child, 'start');
         const mid = findChild(child, 'mid');
         const en = findChild(child, 'end');
+        const angNode = findChild(child, 'angle');
         if (st && mid && en) {
-          pushSeg(layer, xf(Number(st[1]), Number(st[2])), xf(Number(mid[1]), Number(mid[2])));
-          pushSeg(layer, xf(Number(mid[1]), Number(mid[2])), xf(Number(en[1]), Number(en[2])));
+          const pts = sampleThreePointArc(
+            xf(Number(st[1]), Number(st[2])),
+            xf(Number(mid[1]), Number(mid[2])),
+            xf(Number(en[1]), Number(en[2])),
+          );
+          for (let k = 0; k + 1 < pts.length; k++) pushSeg(layer, pts[k], pts[k + 1]);
+        } else if (st && en && angNode) {
+          // Legacy KiCad 5 arc: start = center, end = arc start point, angle = sweep in degrees
+          const center = xf(Number(st[1]), Number(st[2]));
+          const pStart = xf(Number(en[1]), Number(en[2]));
+          const sweepDeg = Number(angNode[1]);
+          if (Number.isFinite(sweepDeg) && Math.abs(sweepDeg) > 0.1) {
+            const pts = sampleCenterAngleArc(center, pStart, sweepDeg);
+            for (let k = 0; k + 1 < pts.length; k++) pushSeg(layer, pts[k], pts[k + 1]);
+          }
         }
       }
     }

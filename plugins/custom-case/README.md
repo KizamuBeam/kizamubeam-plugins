@@ -12,11 +12,13 @@ Freeform stacked laser-cut electronics enclosure builder for KizamuBeam.
   - **Power:** LiPo 502030, 602030, 603450, 803040, 18650 Holder, CR2032 Holder, TP4056 USB-C Charger, USB-C Breakout
   - **Audio & Sensors:** 12 mm Piezo Buzzer, 20×14 mm Mini Speaker, BME280/SHT31, 3.5 mm Audio Jack
   - **Free parametric shapes:** Rectangular pocket, round pocket, front window
-- **Solid-pocket construction:** Each layer only cuts out the components active at its Z height — internal structural walls/webs stay intact automatically.
-- **Cable channels & edge ports:** Route wires between compartments and break out USB-C/switches through arbitrary curved walls.
+- **Solid-pocket construction & pinheader/plug clearances:** Each layer only cuts out the components active at its Z height — internal structural walls/webs stay intact automatically. Built-in displays and buttons include toggleable pinheader/solder-leg relief pockets and extra outer USB plug-boot clearance.
+- **Cable channels & edge ports (2-point drag + slanted-edge align):** Drag either endpoint of a cable channel directly between compartments, or press **`E`** (or click **Edge**) to align components/ports perpendicular or parallel to the nearest slanted contour edge.
+- **Interactive surface with true contours & magnetic snapping:** Components render with their real polygon outlines, drill holes, acrylic recess, and port arrows; dragging snaps magnetically to centre axes, neighbour components, and mirrored fastener positions with live guide lines (`Shift` = fine free-move).
 - **Separate acrylic display window (Page 2):** Displays automatically generate a matching clear acrylic window on `page: 1` plus a recessed pocket behind the front plate.
+- **Removable back-cover pry notch & lanyard eyelet:** Automatic fingernail notch on the back plate when magnets are used (or explicit side choice), plus an optional corner lanyard/keychain through-hole with an internal middle-layer cord slot.
 - **Freeform fasteners:** Auto-placed along any contour and draggable on the canvas — including **hidden rear screws** (keeping the front plate completely clean for decorative engravings!), through-bolts, threaded inserts, alignment dowels, and snap-on magnets.
-- **App-wide synced custom library (Dialog v8):** Import custom components once and reuse them across all projects; placed custom components are also embedded inside the `.kzb` project file for full portability.
+- **App-wide synced custom library (Dialog v8):** Import custom components once (JSON, SVG with true elliptical arcs, KiCad `.kicad_mod`/`.kicad_pcb` with true circular arcs, 3D STL/OBJ via `host.slice`, or canvas selection) and reuse them across all projects; placed custom components are also embedded inside the `.kzb` project file for full portability.
 
 ## Supported Custom Component Import Formats
 

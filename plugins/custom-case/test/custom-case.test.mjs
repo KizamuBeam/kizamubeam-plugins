@@ -394,3 +394,293 @@ test('interactive 4-view surface: front, layer, side, back + drag, rotate, layer
   });
   assert.equal(JSON.parse(rDel.patch.components).length, 0);
 });
+
+test('v1.1 (1) pinheader & plug-boot clearances toggle cleanly', () => {
+  let p = { ...DEF };
+  p = { ...p, ...plugin.onEvent({ action: 'fromSelection', params: p, inputs: { selection: COFFIN_SELECTION } }).patch };
+  const placed = [
+    { id: 'oled_13', label: 'OLED', x: 0, y: -15, rot: 0, mount: 'front', zOffset: 0, w: 0, h: 0 },
+    { id: 'xiao_esp32', label: 'XIAO', x: 0, y: 31, rot: 0, mount: 'back', zOffset: 0, w: 0, h: 0 },
+  ];
+  const base = { ...p, thickness: 3.0, minMiddleLayers: 4, fasteners: '[]', components: JSON.stringify(placed) };
+
+  const resOn = plugin.generate({ ...base, pinClearance: true });
+  const resOff = plugin.generate({ ...base, pinClearance: false });
+
+  const sumMidSubs = (res) => res.parts.filter((pt) => pt.key.startsWith('mid_')).reduce((s, pt) => s + pt.subs.length, 0);
+  assert.ok(
+    sumMidSubs(resOn) > sumMidSubs(resOff),
+    `expected more middle-layer cutouts with pinClearance=true (${sumMidSubs(resOn)} vs ${sumMidSubs(resOff)})`,
+  );
+  // Check OLED catalog actually carries a tagged pinheader relief zone
+  const oled = catalog.BUILTIN_COMPONENTS.find((c) => c.id === 'oled_13');
+  assert.ok(oled.zones.some((z) => z.tag === 'pinheader'), 'oled_13 has tagged pinheader relief zone');
+});
+
+test('v1.1 (2) removable back-cover pry notch (auto with magnets / explicit) & lanyard eyelet + cord slot', () => {
+  let p = { ...DEF };
+  p = { ...p, ...plugin.onEvent({ action: 'fromSelection', params: p, inputs: { selection: COFFIN_SELECTION } }).patch };
+  const base = { ...p, thickness: 3.0, minMiddleLayers: 3, components: '[]' };
+
+  // With hidden_back screws and backNotch=auto -> no notch on back plate (outer + 4 holes = 5 subs)
+  const resScrew = plugin.generate({ ...base, backNotch: 'auto', lanyard: 'none' });
+  const backScrew = resScrew.parts.find((pt) => pt.key === 'back');
+  assert.equal(backScrew.subs.length, 5, 'auto backNotch stays off when using hidden_back screws');
+
+  // Switch fasteners to magnets -> auto backNotch activates automatically (+1 cutout on back plate)
+  const magFasts = JSON.parse(base.fasteners).map((f) => ({ ...f, kind: 'magnet', size: 'mag5', nut: 'none' }));
+  const resMag = plugin.generate({ ...base, fasteners: JSON.stringify(magFasts), backNotch: 'auto', lanyard: 'none' });
+  const backMag = resMag.parts.find((pt) => pt.key === 'back');
+  assert.equal(backMag.subs.length, 6, 'auto backNotch adds pry-notch cutout when magnets are used');
+
+  // Explicit backNotch='top' works with screws too
+  const resExplicit = plugin.generate({ ...base, backNotch: 'top', lanyard: 'none' });
+  const backExplicit = resExplicit.parts.find((pt) => pt.key === 'back');
+  assert.equal(backExplicit.subs.length, 6, 'explicit backNotch=top cuts notch on back plate');
+
+  // Lanyard eyelet at top_left cuts through-hole on front + back and through-hole + cord slot on every middle layer
+  const resLan = plugin.generate({ ...base, backNotch: 'none', lanyard: 'top_left', lanyardDia: 4.5 });
+  const frontLan = resLan.parts.find((pt) => pt.key === 'front');
+  const backLan = resLan.parts.find((pt) => pt.key === 'back');
+  const midLan = resLan.parts.find((pt) => pt.key === 'mid_1');
+  const frontNoLan = resScrew.parts.find((pt) => pt.key === 'front');
+  const midNoLan = resScrew.parts.find((pt) => pt.key === 'mid_1');
+  assert.equal(frontLan.subs.length, frontNoLan.subs.length + 1, 'lanyard cuts through-hole in front plate');
+  assert.equal(backLan.subs.length, backScrew.subs.length + 1, 'lanyard cuts through-hole in back plate');
+  assert.equal(midLan.subs.length, midNoLan.subs.length + 2, 'lanyard cuts hole + internal cord slot in middle layers');
+});
+
+test('v1.1 (3) magnetic snapping & live guide lines (with Shift bypass)', () => {
+  let p = { ...DEF };
+  p = { ...p, ...plugin.onEvent({ action: 'fromSelection', params: p, inputs: { selection: COFFIN_SELECTION } }).patch };
+  const placed = [
+    { id: 'oled_13', label: 'A', x: -8, y: -15, rot: 0, mount: 'front', zOffset: 0, w: 0, h: 0 },
+    { id: 'tact_6x6', label: 'B', x: 5, y: 10, rot: 0, mount: 'front', zOffset: 0, w: 0, h: 0 },
+  ];
+  const fasts = [
+    { name: 'S1', kind: 'hidden_back', size: 'm25', nut: 'inner', x: -16, y: 20 },
+    { name: 'S2', kind: 'hidden_back', size: 'm25', nut: 'inner', x: 10, y: 12 },
+  ];
+  p = { ...p, components: JSON.stringify(placed), fasteners: JSON.stringify(fasts) };
+
+  // Start dragging component 1 (B)
+  const down = plugin.onSurface({
+    event: { type: 'down', x: 5, y: 10, hit: 'comp:1' },
+    surface: { view: 'front', state: { layerNum: 1 }, selected: {} },
+    params: p,
+  });
+  // Drag close to X=0 and component 0's Y=-15 -> should snap to (0, -15) with 2 guide lines
+  const drag = plugin.onSurface({
+    event: { type: 'move', drag: true, x: 1.2, y: -13.9 },
+    surface: { view: 'front', state: down.state, selected: { components: 1 } },
+    params: p,
+  });
+  const moved = JSON.parse(drag.patch.components)[1];
+  assert.equal(moved.x, 0, 'snapped X to centreline X=0');
+  assert.equal(moved.y, -15, 'snapped Y to component 0 centre');
+  assert.ok((drag.state.guides?.length ?? 0) >= 2, 'live snapping guide lines recorded in state');
+
+  // Verify guide lines are rendered during draw()
+  const drawn = plugin.draw({ view: 'front', state: drag.state, selected: { components: 1 }, have: [], params: { ...p, ...drag.patch } });
+  assert.ok(
+    drawn.items.some((it) => it.type === 'line' && it.dash && it.style === 'accent'),
+    'surface draw emits dashed accent guide lines while snapping',
+  );
+
+  // Shift bypasses magnetic snapping
+  const dragShift = plugin.onSurface({
+    event: { type: 'move', drag: true, x: 1.2, y: -13.9, shift: true },
+    surface: { view: 'front', state: down.state, selected: { components: 1 } },
+    params: p,
+  });
+  const shifted = JSON.parse(dragShift.patch.components)[1];
+  assert.equal(shifted.x, 1.2, 'Shift disables X snap');
+  assert.equal(shifted.y, -13.9, 'Shift disables Y snap');
+  assert.equal(dragShift.state.guides.length, 0, 'no guide lines while Shift held');
+
+  // Fastener mirror snap: dragging S2 near (+16, +20) mirrors S1 (-16, +20)
+  const fDown = plugin.onSurface({
+    event: { type: 'down', x: 10, y: 12, hit: 'fast:1' },
+    surface: { view: 'front', state: { layerNum: 1 }, selected: {} },
+    params: p,
+  });
+  const fDrag = plugin.onSurface({
+    event: { type: 'move', drag: true, x: 15.1, y: 21.0 },
+    surface: { view: 'front', state: fDown.state, selected: { fasteners: 1 } },
+    params: p,
+  });
+  const snappedFast = JSON.parse(fDrag.patch.fasteners)[1];
+  assert.equal(snappedFast.x, 16, 'fastener snapped to mirrored X=+16');
+  assert.equal(snappedFast.y, 20, 'fastener snapped to mirrored Y=+20');
+});
+
+test('v1.1 (4) align component & channel to nearest slanted contour edge (row action + E key)', () => {
+  let p = { ...DEF };
+  p = { ...p, ...plugin.onEvent({ action: 'fromSelection', params: p, inputs: { selection: COFFIN_SELECTION } }).patch };
+  // Slanted upper-right coffin edge runs from (17, -47.5) to (27.5, -22) -> angle ~67.6°
+  const placed = [
+    { id: 'xiao_esp32', label: 'XIAO', x: 18, y: -32, rot: 0, mount: 'back', zOffset: 0, w: 0, h: 0 },
+    { id: 'lipo_502030', label: 'LIPO', x: 18, y: -32, rot: 0, mount: 'back', zOffset: 0, w: 0, h: 0 },
+  ];
+  const channels = [
+    { name: 'PORT', kind: 'port', x: 18, y: -32, len: 10, w: 8, rot: 0, z0: 3, z1: 9 },
+    { name: 'CH', kind: 'channel', x: 18, y: -32, len: 14, w: 4, rot: 0, z0: 3, z1: 9 },
+  ];
+  p = { ...p, components: JSON.stringify(placed), channels: JSON.stringify(channels) };
+
+  // Align XIAO (has port on local +Y) via rowAction -> port should point outward perpendicular to slanted edge
+  const rXiao = plugin.onEvent({ action: 'alignCompEdge', row: 0, params: p, inputs: {} });
+  const xiaoRot = JSON.parse(rXiao.patch.components)[0].rot;
+  assert.ok(xiaoRot % 90 !== 0, `XIAO aligned to slanted edge with non-orthogonal angle (got ${xiaoRot}°)`);
+
+  // Align LiPo (no port) via E key -> aligns parallel to slanted edge
+  const rLipo = plugin.onSurface({
+    event: { type: 'key', x: 0, y: 0, key: 'e' },
+    surface: { view: 'front', state: { layerNum: 1, selKind: 'comp', selIndex: 1 }, selected: { components: 1 } },
+    params: p,
+  });
+  const lipoRot = JSON.parse(rLipo.patch.components)[1].rot;
+  assert.ok(lipoRot % 90 !== 0, `LiPo aligned parallel to slanted edge (got ${lipoRot}°)`);
+
+  // Align port channel vs internal cable channel: they should differ by ~90°
+  const rPort = plugin.onEvent({ action: 'alignChEdge', row: 0, params: p, inputs: {} });
+  const rCh = plugin.onEvent({ action: 'alignChEdge', row: 1, params: p, inputs: {} });
+  const portRot = JSON.parse(rPort.patch.channels)[0].rot;
+  const chRot = JSON.parse(rCh.patch.channels)[1].rot;
+  const diff = Math.abs((((portRot - chRot) % 180) + 180) % 180);
+  assert.ok(Math.abs(diff - 90) <= 1.5, `port (${portRot}°) and channel (${chRot}°) differ by ~90°`);
+});
+
+test('v1.1 (5) 2-point cable channel endpoint dragging (chA / chB)', () => {
+  let p = { ...DEF };
+  p = { ...p, ...plugin.onEvent({ action: 'fromSelection', params: p, inputs: { selection: COFFIN_SELECTION } }).patch };
+  // Channel from (-10, 0) to (+10, 0): centre (0, 0), len 20, rot 0
+  const channels = [{ name: 'C1', kind: 'channel', x: 0, y: 0, len: 20, w: 4, rot: 0, z0: 3, z1: 9 }];
+  p = { ...p, channels: JSON.stringify(channels) };
+
+  // Start drag on endpoint B (+10, 0) -> anchor A must stay at (-10, 0)
+  const down = plugin.onSurface({
+    event: { type: 'down', x: 10, y: 0, hit: 'chB:0' },
+    surface: { view: 'front', state: { layerNum: 1 }, selected: {} },
+    params: p,
+  });
+  assert.equal(down.state.drag.kind, 'channel-b');
+  assert.equal(down.state.drag.anchorX, -10);
+  assert.equal(down.state.drag.anchorY, 0);
+
+  // Drag endpoint B to (-10, 20) with Shift (no snap) -> midpoint (-10, 10), len 20, rot 90°
+  const drag = plugin.onSurface({
+    event: { type: 'move', drag: true, x: -10, y: 20, shift: true },
+    surface: { view: 'front', state: down.state, selected: { channels: 0 } },
+    params: p,
+  });
+  const ch = JSON.parse(drag.patch.channels)[0];
+  assert.equal(ch.x, -10);
+  assert.equal(ch.y, 10);
+  assert.equal(ch.len, 20);
+  assert.equal(ch.rot, 90);
+
+  // Verify draw() exposes both endpoint handles chA:0 and chB:0
+  const drawn = plugin.draw({ view: 'front', state: { layerNum: 1 }, selected: { channels: 0 }, have: [], params: { ...p, ...drag.patch } });
+  const handleIds = new Set(drawn.items.filter((it) => it.type === 'handle').map((h) => h.id));
+  assert.ok(handleIds.has('chA:0') && handleIds.has('chB:0') && handleIds.has('ch:0'), 'channel exposes centre + both endpoint handles');
+});
+
+test('v1.1 (6) true contour rendering on surface views (zones, holes, lanyard & back notch)', () => {
+  let p = { ...DEF };
+  p = { ...p, ...plugin.onEvent({ action: 'fromSelection', params: p, inputs: { selection: COFFIN_SELECTION } }).patch };
+  // Custom hexagonal component to verify true polygon rendering instead of a 4-vertex bbox rectangle
+  const hexDef = {
+    id: 'hex_mod',
+    name: 'Hex Module',
+    category: 'free',
+    width: 20,
+    depth: 20,
+    height: 5,
+    defaultMount: 'front',
+    zones: [
+      {
+        role: 'pocket',
+        shape: {
+          kind: 'poly',
+          pts: [
+            [10, 0], [5, 8.66], [-5, 8.66], [-10, 0], [-5, -8.66], [5, -8.66],
+          ],
+        },
+        z0: 0,
+        z1: 5,
+      },
+      { role: 'hole', shape: { kind: 'circle', d: 3 }, x: 0, y: 0, z0: 0, z1: 5 },
+    ],
+  };
+  const placed = [
+    { id: 'oled_13', label: 'OLED', x: 0, y: -15, rot: 0, mount: 'front', zOffset: 0, w: 0, h: 0 },
+    { id: 'hex_mod', label: 'HEX', x: 0, y: 15, rot: 0, mount: 'front', zOffset: 0, w: 0, h: 0, customDef: hexDef },
+  ];
+  p = { ...p, components: JSON.stringify(placed), lanyard: 'top_right', backNotch: 'bottom', pinClearance: true };
+
+  const frontDraw = plugin.draw({ view: 'front', state: null, selected: {}, have: [], params: p });
+  const backDraw = plugin.draw({ view: 'back', state: null, selected: {}, have: [], params: p });
+
+  // Hex component emits a 6-vertex closed polygon (true contour, not a 4-vertex bbox)
+  assert.ok(
+    frontDraw.items.some((it) => it.type === 'line' && it.closed && it.id === 'comp:1' && it.pts.length === 6),
+    'front view draws true 6-vertex component polygon',
+  );
+  // Lanyard eyelet (16-pt closed loop) + OLED mounting holes + hex centre hole emitted as closed loops
+  const closedLoops = frontDraw.items.filter((it) => it.type === 'line' && it.closed);
+  assert.ok(closedLoops.length >= 10, `expected >= 10 closed loops (contour + zones + holes + lanyard), got ${closedLoops.length}`);
+  assert.ok(
+    frontDraw.items.some((it) => it.type === 'line' && it.closed && it.style === 'accent' && it.pts.length === 16),
+    'front view previews lanyard eyelet circle',
+  );
+  // Back view includes pry-notch preview loop in warn style
+  assert.ok(
+    backDraw.items.some((it) => it.type === 'line' && it.closed && it.style === 'warn' && it.pts.length === 16),
+    'back view previews back-cover pry notch',
+  );
+});
+
+test('v1.1 (7) true circular & elliptical arcs in SVG path and KiCad gr_arc/fp_arc', () => {
+  // SVG rounded D-shape using elliptical arc command `A`
+  const svgArc = `<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20">
+    <path id="pocket" d="M 10 0 L 30 0 A 10 10 0 0 1 30 20 L 10 20 A 10 10 0 0 1 10 0 Z" />
+  </svg>`;
+  const svgDef = importers.importSvgComponent(svgArc, 'pill-arc');
+  assert.ok(svgDef, 'SVG arc component parsed');
+  assert.ok(Math.abs(svgDef.width - 40) < 0.3, `pill width ~40 mm (got ${svgDef.width})`);
+  assert.ok(Math.abs(svgDef.depth - 20) < 0.3, `pill depth ~20 mm (got ${svgDef.depth})`);
+  const svgPoly = svgDef.zones.find((z) => z.shape.kind === 'poly');
+  assert.ok(svgPoly && svgPoly.shape.pts.length >= 16, `SVG arcs sampled smoothly (got ${svgPoly?.shape.pts.length} pts)`);
+  // Verify right semicircle midpoint lies at X=+20, Y=0 (radius 10 around centre (+10, 0))
+  assert.ok(
+    svgPoly.shape.pts.some(([x, y]) => Math.abs(x - 20) < 0.5 && Math.abs(y) < 1.5),
+    'SVG arc passes through true semicircle apex (+20, 0)',
+  );
+
+  // KiCad 6+ 3-point gr_arc semicircle board outline (radius 10 around (10, 10))
+  const kicad6 = `(kicad_pcb (version 20221018)
+    (gr_line (start 0 10) (end 20 10) (layer "Edge.Cuts"))
+    (gr_arc (start 20 10) (mid 10 0) (end 0 10) (layer "Edge.Cuts"))
+  )`;
+  const k6Def = importers.importKiCadComponent(kicad6, 'semi-k6');
+  assert.ok(k6Def, 'KiCad 6+ 3-point arc PCB parsed');
+  const k6Poly = k6Def.zones.find((z) => z.role === 'pocket' && z.shape.kind === 'poly');
+  assert.ok(k6Poly && k6Poly.shape.pts.length >= 10, `KiCad 6+ arc sampled into smooth curve (${k6Poly?.shape.pts.length} pts)`);
+  assert.ok(Math.abs(k6Def.width - 20) < 0.5 && Math.abs(k6Def.depth - 10) < 0.5, 'KiCad 6+ semicircle bounds ~20x10 mm');
+
+  // KiCad 5 center+start+angle fp_arc rounded corner
+  const kicad5 = `(module "Custom:ArcCorner"
+    (fp_line (start 0 0) (end 10 0) (layer "F.CrtYd"))
+    (fp_arc (start 10 10) (end 10 0) (angle 90) (layer "F.CrtYd"))
+    (fp_line (start 20 10) (end 20 20) (layer "F.CrtYd"))
+    (fp_line (start 20 20) (end 0 20) (layer "F.CrtYd"))
+    (fp_line (start 0 20) (end 0 0) (layer "F.CrtYd"))
+  )`;
+  const k5Def = importers.importKiCadComponent(kicad5, 'corner-k5');
+  assert.ok(k5Def, 'KiCad 5 center+angle arc footprint parsed');
+  const k5Poly = k5Def.zones.find((z) => z.role === 'pocket' && z.shape.kind === 'poly');
+  assert.ok(k5Poly && k5Poly.shape.pts.length >= 10, `KiCad 5 arc sampled into smooth curve (${k5Poly?.shape.pts.length} pts)`);
+  assert.ok(Math.abs(k5Def.width - 20) < 0.5 && Math.abs(k5Def.depth - 20) < 0.5, 'KiCad 5 rounded corner bounds ~20x20 mm');
+});
+

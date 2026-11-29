@@ -2,21 +2,24 @@
 // for org.kizamubeam.custom-case. No host geometry calls here so planning stays fast and unit-testable.
 import type { Issue } from '../../../sdk/ts';
 import { BOLT_LENGTHS, FASTENERS, getBuiltin } from './catalog';
-import { polyBounds, readContour, signedDistToPoly } from './contour';
+import { contourEdgeByDir, contourLanyardPoint, nearestContourEdge, polyBounds, readContour, signedDistToPoly } from './contour';
 import { normalizeComponentDef } from './importers';
 import type {
+  BackNotchMode,
   CableChannel,
   CasePlan,
   ComponentDef,
   FastenerKind,
   FastenerPoint,
   FastenerSize,
+  LanyardPos,
   LayerSpec,
   MountRef,
   NutMode,
   P,
   PlacedComponent,
   PlateStyle,
+  PortDir,
   ResolvedComponent,
   UserLibEntry,
 } from './types';
@@ -27,6 +30,8 @@ const VALID_FKINDS = new Set<FastenerKind>(['hidden_back', 'through', 'insert', 
 const VALID_FSIZES = new Set<FastenerSize>(['m2', 'm25', 'm3', 'd3', 'd4', 'mag5', 'mag6']);
 const VALID_NUTS = new Set<NutMode>(['none', 'inner', 'back', 'front']);
 const VALID_PLATES = new Set<PlateStyle>(['solid', 'vent_slots', 'vent_hex', 'none']);
+const VALID_NOTCH = new Set<BackNotchMode>(['auto', 'bottom', 'top', 'left', 'right', 'none']);
+const VALID_LANYARD = new Set<LanyardPos>(['none', 'top_left', 'top_right', 'bottom_left', 'bottom_right', 'top_center']);
 
 export const roundHalf = (v: number) => Math.round(v * 2) / 2;
 export const round2 = (v: number) => Math.round(v * 100) / 100;
@@ -405,6 +410,35 @@ export function planCase(p: P): { plan: CasePlan; issues: Issue[] } {
     }
   }
 
+  // Resolve removable back-cover fingernail pry notch ('auto' enables it when any magnet fastener is used)
+  const backNotchMode: BackNotchMode = VALID_NOTCH.has(p.backNotch as BackNotchMode) ? (p.backNotch as BackNotchMode) : 'auto';
+  const hasMagnet = fasteners.some((f) => f.kind === 'magnet');
+  const notchDir: 'bottom' | 'top' | 'left' | 'right' | null =
+    !hasBack || backNotchMode === 'none'
+      ? null
+      : backNotchMode === 'auto'
+        ? hasMagnet
+          ? 'bottom'
+          : null
+        : backNotchMode;
+  let backNotchPoint: CasePlan['backNotchPoint'] = null;
+  if (notchDir && contour.length >= 3) {
+    const hit = contourEdgeByDir(contour, notchDir);
+    if (hit) backNotchPoint = { ...hit, r: 4.5 };
+  }
+
+  // Resolve lanyard / keychain eyelet position inside freeform contour
+  const lanyardPos: LanyardPos = VALID_LANYARD.has(p.lanyard as LanyardPos) ? (p.lanyard as LanyardPos) : 'none';
+  const lanyardDia = Math.max(2.0, Math.min(10.0, Number(p.lanyardDia) || 4.0));
+  let lanyardHole: CasePlan['lanyardHole'] = null;
+  if (lanyardPos !== 'none' && contour.length >= 3) {
+    const inset = Math.max(minWall, 2.5) + lanyardDia / 2;
+    const pt = contourLanyardPoint(contour, lanyardPos, inset);
+    if (pt) lanyardHole = { ...pt, dia: round2(lanyardDia) };
+  }
+
+  const pinClearance = p.pinClearance !== false;
+
   // Recommend metric bolt length if any bolt fasteners are present
   let recommendedBoltLength: number | null = null;
   const boltFastener = fasteners.find((f) => (f.kind === 'through' || f.kind === 'hidden_back' || f.kind === 'insert') && FASTENERS[f.size]?.isBolt);
@@ -428,6 +462,9 @@ export function planCase(p: P): { plan: CasePlan; issues: Issue[] } {
       hasBack,
       frontStyle,
       backStyle,
+      backNotchPoint,
+      lanyardHole,
+      pinClearance,
       middleCount,
       cavityDepth: round2(cavityDepth),
       totalHeight: round2(totalHeight),
@@ -445,4 +482,77 @@ export function planCase(p: P): { plan: CasePlan; issues: Issue[] } {
 /** Layer numbers touched by a cable channel / edge port */
 export function channelLayerNums(ch: CableChannel, plan: CasePlan): number[] {
   return plan.layers.filter((l) => zOverlapsLayer(ch.z0, ch.z1, l)).map((l) => l.num);
+}
+
+const PORT_DIR_DEG: Record<PortDir, number> = { right: 0, bottom: 90, left: 180, top: 270 };
+
+/**
+ * Align a placed component to the nearest (possibly slanted) outer contour edge:
+ * - If the component has a 'port' zone, rotates it so the port points perpendicularly outward through the edge
+ *   and positions it flush inside the wall margin.
+ * - Otherwise rotates it parallel to the edge and tucks it inside minWall.
+ */
+export function alignComponentToEdge(
+  placed: PlacedComponent,
+  def: ComponentDef,
+  contour: readonly [number, number][],
+  minWall: number,
+): PlacedComponent | null {
+  const hit = nearestContourEdge(placed.x, placed.y, contour);
+  if (!hit) return null;
+  const portZone = def.zones.find((z) => z.role === 'port');
+  const effW = def.zones.some((z) => z.scalable) && placed.w > 0 ? placed.w : def.width;
+  const effD = def.zones.some((z) => z.scalable) && placed.h > 0 ? placed.h : def.depth;
+
+  let rot: number;
+  let halfAlongNormal: number;
+  let wallInset: number;
+  if (portZone) {
+    const dir: PortDir = portZone.dir ?? 'bottom';
+    rot = ((hit.normalDeg - PORT_DIR_DEG[dir]) % 360 + 360) % 360;
+    halfAlongNormal = dir === 'top' || dir === 'bottom' ? effD / 2 : effW / 2;
+    // Boards with edge ports sit close to the wall so the connector sits near the outer edge
+    wallInset = Math.max(1.5, Math.min(minWall, 2.5));
+  } else {
+    rot = hit.tangentDeg;
+    halfAlongNormal = effD / 2;
+    wallInset = Math.max(2.0, minWall);
+  }
+  const offsetInward = halfAlongNormal + wallInset;
+  return {
+    ...placed,
+    x: round2(hit.x - hit.nx * offsetInward),
+    y: round2(hit.y - hit.ny * offsetInward),
+    rot: round2(rot),
+  };
+}
+
+/**
+ * Align a cable channel or free edge port to the nearest contour edge:
+ * - 'port': points perpendicularly outward through the edge.
+ * - 'channel': runs parallel to the edge at minWall distance inside.
+ */
+export function alignChannelToEdge(
+  ch: CableChannel,
+  contour: readonly [number, number][],
+  minWall: number,
+): CableChannel | null {
+  const hit = nearestContourEdge(ch.x, ch.y, contour);
+  if (!hit) return null;
+  if (ch.kind === 'port') {
+    const inset = Math.max(1.0, Math.min(minWall, 2.5));
+    return {
+      ...ch,
+      x: round2(hit.x - hit.nx * inset),
+      y: round2(hit.y - hit.ny * inset),
+      rot: round2(hit.normalDeg),
+    };
+  }
+  const inset = Math.max(2.0, minWall) + ch.w / 2;
+  return {
+    ...ch,
+    x: round2(hit.x - hit.nx * inset),
+    y: round2(hit.y - hit.ny * inset),
+    rot: round2(hit.tangentDeg),
+  };
 }

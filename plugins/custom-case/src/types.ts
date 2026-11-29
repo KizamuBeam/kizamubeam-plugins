@@ -14,6 +14,8 @@ export type MountRef = 'front' | 'back' | 'custom';
 export type ZoneRole = 'front' | 'back' | 'pocket' | 'recess' | 'hole' | 'port';
 export type PortDir = 'top' | 'bottom' | 'left' | 'right';
 export type PlateStyle = 'solid' | 'vent_slots' | 'vent_hex' | 'none';
+export type BackNotchMode = 'auto' | 'bottom' | 'top' | 'left' | 'right' | 'none';
+export type LanyardPos = 'none' | 'top_left' | 'top_right' | 'bottom_left' | 'bottom_right' | 'top_center';
 export type FastenerKind = 'hidden_back' | 'through' | 'insert' | 'dowel' | 'magnet';
 export type FastenerSize = 'm2' | 'm25' | 'm3' | 'd3' | 'd4' | 'mag5' | 'mag6';
 export type NutMode = 'none' | 'inner' | 'back' | 'front';
@@ -44,6 +46,8 @@ export interface ComponentZone {
   clearance?: number;
   /** If true, this zone scales with placed.w / placed.h (for free parametric shapes) */
   scalable?: boolean;
+  /** Optional feature tag: 'pinheader' zones are toggled by the pinClearance option */
+  tag?: 'pinheader';
 }
 
 /** Optional clear acrylic window spec for displays */
@@ -163,6 +167,10 @@ export interface P extends Params {
   /** Layer stack options */
   frontStyle: string;
   backStyle: string;
+  backNotch: string;
+  lanyard: string;
+  lanyardDia: number;
+  pinClearance: boolean;
   minMiddleLayers: number;
   extraLayers: number;
   generateAcrylic: boolean;
@@ -255,6 +263,11 @@ export interface CasePlan {
   hasBack: boolean;
   frontStyle: PlateStyle;
   backStyle: PlateStyle;
+  /** Resolved back-plate fingernail notch point & outward normal, if active */
+  backNotchPoint: { x: number; y: number; nx: number; ny: number; r: number } | null;
+  /** Resolved lanyard eyelet centre, cord slot direction and hole diameter, if active */
+  lanyardHole: { x: number; y: number; dia: number; nx: number; ny: number } | null;
+  pinClearance: boolean;
   middleCount: number;
   cavityDepth: number;
   totalHeight: number;
@@ -288,17 +301,26 @@ export interface CaseBuild {
   distribute: boolean;
 }
 
+export interface SurfaceGuide {
+  axis: 'x' | 'y';
+  val: number;
+}
+
 export interface SurfaceState {
   layerNum: number;
   selKind?: 'comp' | 'channel' | 'fastener';
   selIndex?: number;
+  guides?: SurfaceGuide[];
   drag?: {
-    kind: 'comp-move' | 'comp-z' | 'channel-move' | 'fastener-move';
+    kind: 'comp-move' | 'comp-z' | 'channel-move' | 'channel-a' | 'channel-b' | 'fastener-move';
     index: number;
     startX: number;
     startY: number;
     origX: number;
     origY: number;
     origZ: number;
+    /** Anchored opposite endpoint for 2-point channel dragging */
+    anchorX?: number;
+    anchorY?: number;
   };
 }

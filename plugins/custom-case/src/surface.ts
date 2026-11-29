@@ -1,12 +1,29 @@
-// Interactive 4-view drawing surface for org.kizamubeam.custom-case:
-// - 'front': Top-down front layout — drag & drop components, cable channels, and fasteners; double-click / R to rotate 90°
+// Interactive 4-view drawing surface for org.kizamubeam.custom-case (v1.1):
+// - 'front': True-contour component preview, magnetic snapping + live alignment guides, 2-point cable channel drag,
+//            drag & drop for components/channels/fasteners, R/dblclick rotate 90°, E align to nearest contour edge
 // - 'layer': Single-layer cut inspector (L1..Ln) — inspect exact cutouts & webs per layer, click/arrow keys to step
 // - 'side':  Cross-section / Z-stack view — inspect layers & component depths, drag components vertically to adjust zOffset
-// - 'back':  Rear layout view — inspect back-mounted boards, batteries, vents, and hidden rear screws
-import type { Drawing, EventResult, Item, Pointer, Pt, SubPath, Surface } from '../../../sdk/ts';
+// - 'back':  Rear layout view — inspect back-mounted boards, batteries, vents, hidden rear screws, pry notch & lanyard
+import type { Drawing, EventResult, Item, Pointer, SubPath, Surface } from '../../../sdk/ts';
 import { FASTENERS } from './catalog';
-import { readChannels, readComponents, readFasteners, rotatedBBox, round2, roundHalf, writeChannels, writeComponents, writeFasteners } from './stack';
-import type { CaseBuild, CasePlan, P, SurfaceState } from './types';
+import {
+  alignChannelToEdge,
+  alignComponentToEdge,
+  readChannels,
+  readComponents,
+  readFasteners,
+  readUserLibrary,
+  resolveDef,
+  rotatedBBox,
+  round2,
+  roundHalf,
+  writeChannels,
+  writeComponents,
+  writeFasteners,
+} from './stack';
+import type { CableChannel, CaseBuild, CasePlan, P, ResolvedComponent, SurfaceGuide, SurfaceState, ZoneShape } from './types';
+
+const SNAP_TOL = 2.5;
 
 function subToPts(sp: SubPath, ox = 0, oy = 0): [number, number][] {
   const out: [number, number][] = [];
@@ -53,6 +70,123 @@ function circlePts(cx: number, cy: number, r: number, segs = 20): [number, numbe
   });
 }
 
+/** Transform a local (x, y) point by component position & rotation, with optional X mirroring for back view */
+function xformLocalPt(lx: number, ly: number, cx: number, cy: number, rotDeg: number, isBack: boolean): [number, number] {
+  const rad = (rotDeg * Math.PI) / 180;
+  const c = Math.cos(rad);
+  const s = Math.sin(rad);
+  const wx = cx + lx * c - ly * s;
+  const wy = cy + lx * s + ly * c;
+  return [round2(isBack ? -wx : wx), round2(wy)];
+}
+
+/** Convert any ZoneShape (rect, circle, poly, holes) into display polyline loop(s) in surface view space */
+function zoneShapeLoops(
+  shape: ZoneShape,
+  zx: number,
+  zy: number,
+  scaleW: number,
+  scaleH: number,
+  rc: ResolvedComponent,
+  isBack: boolean,
+): [number, number][][] {
+  const { x: cx, y: cy, rot } = rc.placed;
+  if (shape.kind === 'rect') {
+    const hw = (shape.w * scaleW) / 2;
+    const hh = (shape.h * scaleH) / 2;
+    const pts: [number, number][] = [
+      [zx - hw, zy - hh],
+      [zx + hw, zy - hh],
+      [zx + hw, zy + hh],
+      [zx - hw, zy + hh],
+    ];
+    return [pts.map(([lx, ly]) => xformLocalPt(lx, ly, cx, cy, rot, isBack))];
+  }
+  if (shape.kind === 'circle') {
+    const r = (shape.dia * ((scaleW + scaleH) / 2)) / 2;
+    const pts = circlePts(zx, zy, r, 18);
+    return [pts.map(([lx, ly]) => xformLocalPt(lx, ly, cx, cy, rot, isBack))];
+  }
+  if (shape.kind === 'poly') {
+    if (shape.pts.length < 3) return [];
+    return [shape.pts.map(([lx, ly]) => xformLocalPt(zx + lx * scaleW, zy + ly * scaleH, cx, cy, rot, isBack))];
+  }
+  if (shape.kind === 'holes') {
+    const r = shape.dia / 2;
+    return shape.pts.map(([hx, hy]) => circlePts(zx + hx, zy + hy, r, 12).map(([lx, ly]) => xformLocalPt(lx, ly, cx, cy, rot, isBack)));
+  }
+  return [];
+}
+
+/** Compute the two endpoints A and B of a cable channel in case coordinates */
+export function channelEndpoints(ch: CableChannel): { ax: number; ay: number; bx: number; by: number } {
+  const rad = (ch.rot * Math.PI) / 180;
+  const dx = (ch.len / 2) * Math.cos(rad);
+  const dy = (ch.len / 2) * Math.sin(rad);
+  return {
+    ax: round2(ch.x - dx),
+    ay: round2(ch.y - dy),
+    bx: round2(ch.x + dx),
+    by: round2(ch.y + dy),
+  };
+}
+
+/** Magnetic snapping for dragged coordinates against centre axes, components, and symmetric fasteners */
+function magneticSnap(
+  x: number,
+  y: number,
+  plan: CasePlan,
+  excludeKind: 'comp' | 'channel' | 'fastener',
+  excludeIndex: number,
+): { x: number; y: number; guides: SurfaceGuide[] } {
+  const xTargets: number[] = [0];
+  const yTargets: number[] = [0];
+
+  plan.components.forEach((rc, i) => {
+    if (excludeKind === 'comp' && i === excludeIndex) return;
+    xTargets.push(rc.placed.x);
+    yTargets.push(rc.placed.y);
+  });
+
+  if (excludeKind === 'fastener') {
+    plan.fasteners.forEach((f, i) => {
+      if (i === excludeIndex) return;
+      // Symmetric fastener snapping: align horizontally/vertically AND mirrored across centre axes!
+      xTargets.push(f.x, -f.x);
+      yTargets.push(f.y, -f.y);
+    });
+  }
+
+  let bestX = x;
+  let bestDx = SNAP_TOL;
+  let snappedX: number | null = null;
+  for (const tx of xTargets) {
+    const d = Math.abs(x - tx);
+    if (d < bestDx) {
+      bestDx = d;
+      bestX = tx;
+      snappedX = tx;
+    }
+  }
+
+  let bestY = y;
+  let bestDy = SNAP_TOL;
+  let snappedY: number | null = null;
+  for (const ty of yTargets) {
+    const d = Math.abs(y - ty);
+    if (d < bestDy) {
+      bestDy = d;
+      bestY = ty;
+      snappedY = ty;
+    }
+  }
+
+  const guides: SurfaceGuide[] = [];
+  if (snappedX !== null) guides.push({ axis: 'x', val: round2(snappedX) });
+  if (snappedY !== null) guides.push({ axis: 'y', val: round2(snappedY) });
+  return { x: roundHalf(bestX), y: roundHalf(bestY), guides };
+}
+
 function readState(raw: unknown, plan: CasePlan, selected: Record<string, number>): SurfaceState {
   const s = raw && typeof raw === 'object' ? (raw as Partial<SurfaceState>) : {};
   const maxL = Math.max(1, plan.layers.length);
@@ -69,7 +203,7 @@ function readState(raw: unknown, plan: CasePlan, selected: Record<string, number
     selKind = 'fastener';
     selIndex = selected.fasteners;
   }
-  return { layerNum, selKind, selIndex, drag: s.drag };
+  return { layerNum, selKind, selIndex, guides: s.guides, drag: s.drag };
 }
 
 /** Build right-column numeric fields for the selected component, channel, or fastener */
@@ -110,7 +244,7 @@ function sideFields(plan: CasePlan, st: SurfaceState): Drawing['fields'] {
   return undefined;
 }
 
-export function surfaceDraw(_p: P, plan: CasePlan, built: CaseBuild | null, surface: Surface): Drawing {
+export function surfaceDraw(p: P, plan: CasePlan, built: CaseBuild | null, surface: Surface): Drawing {
   const st = readState(surface.state, plan, surface.selected);
   const items: Item[] = [];
 
@@ -130,12 +264,42 @@ export function surfaceDraw(_p: P, plan: CasePlan, built: CaseBuild | null, surf
     const mx = (x: number) => (isBack ? -x : x);
     const contourPts: [number, number][] = plan.contour.map(([x, y]) => [mx(x), y]);
 
-    // Outer contour + centre crosshairs
+    // Outer contour + subtle centre crosshairs
     items.push({ type: 'line', pts: contourPts, closed: true, style: 'normal', width: 2 });
-    items.push({ type: 'line', pts: [[b.minX - 4, 0], [b.maxX + 4, 0]], style: 'muted', dash: true, alpha: 0.35 });
-    items.push({ type: 'line', pts: [[0, b.minY - 4], [0, b.maxY + 4]], style: 'muted', dash: true, alpha: 0.35 });
+    items.push({ type: 'line', pts: [[b.minX - 4, 0], [b.maxX + 4, 0]], style: 'muted', dash: true, alpha: 0.3 });
+    items.push({ type: 'line', pts: [[0, b.minY - 4], [0, b.maxY + 4]], style: 'muted', dash: true, alpha: 0.3 });
 
-    // Cable channels & custom ports
+    // Active magnetic snap alignment guide lines while dragging
+    if (st.guides?.length) {
+      for (const g of st.guides) {
+        if (g.axis === 'x') {
+          const gx = mx(g.val);
+          items.push({ type: 'line', pts: [[gx, b.minY - pad * 0.6], [gx, b.maxY + pad * 0.6]], style: 'accent', dash: true, width: 1.4 });
+        } else {
+          items.push({ type: 'line', pts: [[b.minX - pad * 0.6, g.val], [b.maxX + pad * 0.6, g.val]], style: 'accent', dash: true, width: 1.4 });
+        }
+      }
+    }
+
+    // Preview lanyard eyelet & removable back-cover pry notch
+    if (plan.lanyardHole) {
+      const lh = plan.lanyardHole;
+      items.push({ type: 'line', pts: circlePts(mx(lh.x), lh.y, lh.dia / 2, 16), closed: true, style: 'accent', width: 1.4 });
+    }
+    if (plan.backNotchPoint) {
+      const bn = plan.backNotchPoint;
+      items.push({
+        type: 'line',
+        pts: circlePts(mx(bn.x), bn.y, bn.r, 16),
+        closed: true,
+        style: isBack ? 'warn' : 'muted',
+        dash: !isBack,
+        width: isBack ? 1.6 : 1.0,
+        alpha: isBack ? 0.9 : 0.45,
+      });
+    }
+
+    // Cable channels & custom ports (with 2-point endpoint drag handles!)
     plan.channels.forEach((ch, idx) => {
       const sel = st.selKind === 'channel' && st.selIndex === idx;
       const rot = isBack ? -ch.rot : ch.rot;
@@ -149,56 +313,102 @@ export function surfaceDraw(_p: P, plan: CasePlan, built: CaseBuild | null, surf
         dash: ch.kind === 'channel',
         id: `ch:${idx}`,
       });
-      items.push({ type: 'handle', x: mx(ch.x), y: ch.y, id: `ch:${idx}`, style: sel ? 'accent' : 'warn', size: sel ? 6 : 4 });
+      items.push({ type: 'handle', x: mx(ch.x), y: ch.y, id: `ch:${idx}`, style: sel ? 'accent' : 'warn', size: sel ? 5.5 : 3.5 });
+      if (ch.kind === 'channel') {
+        const ep = channelEndpoints(ch);
+        items.push({ type: 'handle', x: mx(ep.ax), y: ep.ay, id: `chA:${idx}`, style: sel ? 'accent' : 'warn', size: sel ? 5 : 3.5 });
+        items.push({ type: 'handle', x: mx(ep.bx), y: ep.by, id: `chB:${idx}`, style: sel ? 'accent' : 'warn', size: sel ? 5 : 3.5 });
+      }
       if (ch.name) {
         items.push({ type: 'text', x: mx(ch.x), y: ch.y - 3, text: ch.name, style: sel ? 'accent' : 'muted', align: 'center', bubble: true });
       }
     });
 
-    // Placed components
+    // Placed components — TRUE zone contour rendering (polys, circles, holes, acrylic recess, pinheaders, ports)
     plan.components.forEach((rc, idx) => {
       const sel = st.selKind === 'comp' && st.selIndex === idx;
       const onOtherSide = (isBack && rc.placed.mount === 'front') || (!isBack && rc.placed.mount === 'back');
-      const rot = isBack ? -rc.placed.rot : rc.placed.rot;
       const cx = mx(rc.placed.x);
       const cy = rc.placed.y;
-      const outline = rectPts(cx, cy, rc.effW, rc.effD, rot);
-      items.push({
-        type: 'line',
-        pts: outline,
-        closed: true,
-        style: sel ? 'accent' : onOtherSide ? 'muted' : 'normal',
-        width: sel ? 2.4 : 1.5,
-        dash: onOtherSide,
-        alpha: onOtherSide && !sel ? 0.65 : 1,
-        id: `comp:${idx}`,
-      });
+      const isScalable = rc.def.zones.some((z) => z.scalable);
+      const scaleW = isScalable && rc.def.width > 0 ? rc.effW / rc.def.width : 1;
+      const scaleH = isScalable && rc.def.depth > 0 ? rc.effD / rc.def.depth : 1;
 
-      // Draw front cutouts & port arrows for clarity
+      let drewMain = false;
       for (const z of rc.def.zones) {
-        if (z.role === 'front' && z.shape.kind === 'rect') {
-          const rad = (rot * Math.PI) / 180;
-          const zx = cx + (z.x ?? 0) * Math.cos(rad) - (z.y ?? 0) * Math.sin(rad);
-          const zy = cy + (z.x ?? 0) * Math.sin(rad) + (z.y ?? 0) * Math.cos(rad);
-          items.push({ type: 'line', pts: rectPts(zx, zy, z.shape.w, z.shape.h, rot), closed: true, style: sel ? 'accent' : 'normal', width: 1.1 });
-        } else if (z.role === 'front' && z.shape.kind === 'circle') {
-          const rad = (rot * Math.PI) / 180;
-          const zx = cx + (z.x ?? 0) * Math.cos(rad) - (z.y ?? 0) * Math.sin(rad);
-          const zy = cy + (z.x ?? 0) * Math.sin(rad) + (z.y ?? 0) * Math.cos(rad);
-          items.push({ type: 'line', pts: circlePts(zx, zy, z.shape.dia / 2, 16), closed: true, style: sel ? 'accent' : 'normal', width: 1.1 });
-        } else if (z.role === 'port') {
-          const rad = (rot * Math.PI) / 180;
+        if (z.tag === 'pinheader' && !plan.pinClearance) continue;
+
+        if (z.role === 'port') {
+          const rad = ((isBack ? -rc.placed.rot : rc.placed.rot) * Math.PI) / 180;
           const dirAngle = z.dir === 'top' ? -Math.PI / 2 : z.dir === 'right' ? 0 : z.dir === 'left' ? Math.PI : Math.PI / 2;
           const a = dirAngle + rad;
-          const p0x = cx + (z.x ?? 0) * Math.cos(rad) - (z.y ?? 0) * Math.sin(rad);
-          const p0y = cy + (z.x ?? 0) * Math.sin(rad) + (z.y ?? 0) * Math.cos(rad);
+          const [p0x, p0y] = xformLocalPt(z.x ?? 0, z.y ?? 0, rc.placed.x, rc.placed.y, rc.placed.rot, isBack);
           items.push({
             type: 'line',
-            pts: [[round2(p0x), round2(p0y)], [round2(p0x + Math.cos(a) * 10), round2(p0y + Math.sin(a) * 10)]],
+            pts: [
+              [p0x, p0y],
+              [round2(p0x + Math.cos(a) * 10), round2(p0y + Math.sin(a) * 10)],
+            ],
             style: 'warn',
             width: 2.2,
           });
+          continue;
         }
+
+        if (z.role === 'recess') {
+          if (!p.generateAcrylic) continue;
+          const loops = zoneShapeLoops(z.shape, z.x ?? 0, z.y ?? 0, 1, 1, rc, isBack);
+          for (const pts of loops) {
+            items.push({ type: 'line', pts, closed: true, style: 'accent', dash: true, width: 1.0, alpha: 0.6 });
+          }
+          continue;
+        }
+
+        const sw = z.scalable ? scaleW : 1;
+        const sh = z.scalable ? scaleH : 1;
+        const loops = zoneShapeLoops(z.shape, z.x ?? 0, z.y ?? 0, sw, sh, rc, isBack);
+        for (const pts of loops) {
+          if (z.role === 'pocket') {
+            drewMain = true;
+            const isPin = z.tag === 'pinheader';
+            items.push({
+              type: 'line',
+              pts,
+              closed: true,
+              style: sel ? 'accent' : isPin ? 'muted' : onOtherSide ? 'muted' : 'normal',
+              width: sel && !isPin ? 2.4 : isPin ? 1.0 : 1.5,
+              dash: onOtherSide || isPin,
+              alpha: isPin ? 0.55 : onOtherSide && !sel ? 0.65 : 1,
+              ...(isPin ? {} : { id: `comp:${idx}` }),
+            });
+          } else if (z.role === 'front' || z.role === 'back') {
+            drewMain = true;
+            const matchesSide = (z.role === 'front' && !isBack) || (z.role === 'back' && isBack);
+            items.push({
+              type: 'line',
+              pts,
+              closed: true,
+              style: sel ? 'accent' : matchesSide ? 'normal' : 'muted',
+              width: matchesSide ? 1.4 : 1.0,
+              dash: !matchesSide,
+              id: `comp:${idx}`,
+            });
+          } else if (z.role === 'hole') {
+            items.push({ type: 'line', pts, closed: true, style: sel ? 'accent' : 'muted', width: 1.0, alpha: 0.8 });
+          }
+        }
+      }
+
+      if (!drewMain) {
+        const rot = isBack ? -rc.placed.rot : rc.placed.rot;
+        items.push({
+          type: 'line',
+          pts: rectPts(cx, cy, rc.effW, rc.effD, rot),
+          closed: true,
+          style: sel ? 'accent' : 'normal',
+          width: sel ? 2.4 : 1.5,
+          id: `comp:${idx}`,
+        });
       }
 
       items.push({ type: 'handle', x: cx, y: cy, id: `comp:${idx}`, style: sel ? 'accent' : 'normal', size: sel ? 6 : 4 });
@@ -297,7 +507,6 @@ export function surfaceDraw(_p: P, plan: CasePlan, built: CaseBuild | null, surf
   const padX = Math.max(18, spanX * 0.25);
   const padY = Math.max(8, totalH * 0.35);
 
-  // Draw each layer as a horizontal band (y = 0 at front outer face, y = totalH at back outer face)
   for (const l of plan.layers) {
     const active = l.num === st.layerNum;
     const pts: [number, number][] = [
@@ -325,7 +534,6 @@ export function surfaceDraw(_p: P, plan: CasePlan, built: CaseBuild | null, surf
     });
   }
 
-  // Draw components in Z-stack (X = component X, Y = Z from front outer face)
   const frontOff = plan.hasFront ? plan.thickness : 0;
   plan.components.forEach((rc, idx) => {
     const sel = st.selKind === 'comp' && st.selIndex === idx;
@@ -351,7 +559,6 @@ export function surfaceDraw(_p: P, plan: CasePlan, built: CaseBuild | null, surf
     });
   });
 
-  // Draw fasteners vertically to visualize hidden-back vs through-bolts
   for (const f of plan.fasteners) {
     const yStart = f.kind === 'hidden_back' || f.kind === 'insert' || f.kind === 'dowel' ? frontOff : f.kind === 'magnet' ? Math.max(0, totalH - 2 * plan.thickness) : 0;
     const yEnd = f.kind === 'dowel' ? totalH - (plan.hasBack ? plan.thickness : 0) : totalH;
@@ -383,13 +590,13 @@ export function surfaceEvent(p: P, plan: CasePlan, ev: Pointer, surface: Surface
   // List row selection synced from the dialog
   if (ev.type === 'select' && ev.list !== undefined && typeof ev.row === 'number') {
     if (ev.list === 'components') {
-      return { state: { ...st, selKind: ev.row >= 0 ? 'comp' : undefined, selIndex: ev.row >= 0 ? ev.row : undefined, drag: undefined } };
+      return { state: { ...st, selKind: ev.row >= 0 ? 'comp' : undefined, selIndex: ev.row >= 0 ? ev.row : undefined, drag: undefined, guides: undefined } };
     }
     if (ev.list === 'channels') {
-      return { state: { ...st, selKind: ev.row >= 0 ? 'channel' : undefined, selIndex: ev.row >= 0 ? ev.row : undefined, drag: undefined } };
+      return { state: { ...st, selKind: ev.row >= 0 ? 'channel' : undefined, selIndex: ev.row >= 0 ? ev.row : undefined, drag: undefined, guides: undefined } };
     }
     if (ev.list === 'fasteners') {
-      return { state: { ...st, selKind: ev.row >= 0 ? 'fastener' : undefined, selIndex: ev.row >= 0 ? ev.row : undefined, drag: undefined } };
+      return { state: { ...st, selKind: ev.row >= 0 ? 'fastener' : undefined, selIndex: ev.row >= 0 ? ev.row : undefined, drag: undefined, guides: undefined } };
     }
     return null;
   }
@@ -438,7 +645,7 @@ export function surfaceEvent(p: P, plan: CasePlan, ev: Pointer, surface: Surface
     return null;
   }
 
-  // Keyboard shortcuts: R to rotate selected component/channel 90°, Delete/Backspace to remove, Arrows to step layer
+  // Keyboard shortcuts: R rotate 90°, E align to nearest contour edge, Delete remove, Arrows step layer
   if (ev.type === 'key' && ev.key) {
     if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') {
       const next = Math.min(plan.layers.length, st.layerNum + 1);
@@ -447,6 +654,27 @@ export function surfaceEvent(p: P, plan: CasePlan, ev: Pointer, surface: Surface
     if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') {
       const prev = Math.max(1, st.layerNum - 1);
       return { state: { ...st, layerNum: prev } };
+    }
+    if ((ev.key === 'e' || ev.key === 'E') && st.selIndex !== undefined) {
+      if (st.selKind === 'comp') {
+        const list = readComponents(p.components);
+        const item = list[st.selIndex];
+        if (!item) return null;
+        const def = resolveDef(item, readUserLibrary(p.userLibrary));
+        const aligned = alignComponentToEdge(item, def, plan.contour, plan.minWall);
+        if (!aligned) return null;
+        list[st.selIndex] = aligned;
+        return { patch: { components: writeComponents(list) }, message: { code: 'msg.alignedEdge' } };
+      }
+      if (st.selKind === 'channel') {
+        const list = readChannels(p.channels);
+        const item = list[st.selIndex];
+        if (!item) return null;
+        const aligned = alignChannelToEdge(item, plan.contour, plan.minWall);
+        if (!aligned) return null;
+        list[st.selIndex] = aligned;
+        return { patch: { channels: writeChannels(list) }, message: { code: 'msg.alignedEdge' } };
+      }
     }
     if ((ev.key === 'r' || ev.key === 'R') && st.selIndex !== undefined) {
       if (st.selKind === 'comp') {
@@ -469,7 +697,7 @@ export function surfaceEvent(p: P, plan: CasePlan, ev: Pointer, surface: Surface
         return {
           patch: { components: writeComponents(list) },
           select: { components: -1 },
-          state: { ...st, selKind: undefined, selIndex: undefined, drag: undefined },
+          state: { ...st, selKind: undefined, selIndex: undefined, drag: undefined, guides: undefined },
         };
       }
       if (st.selKind === 'channel') {
@@ -478,7 +706,7 @@ export function surfaceEvent(p: P, plan: CasePlan, ev: Pointer, surface: Surface
         return {
           patch: { channels: writeChannels(list) },
           select: { channels: -1 },
-          state: { ...st, selKind: undefined, selIndex: undefined, drag: undefined },
+          state: { ...st, selKind: undefined, selIndex: undefined, drag: undefined, guides: undefined },
         };
       }
       if (st.selKind === 'fastener') {
@@ -487,7 +715,7 @@ export function surfaceEvent(p: P, plan: CasePlan, ev: Pointer, surface: Surface
         return {
           patch: { fasteners: writeFasteners(list) },
           select: { fasteners: -1 },
-          state: { ...st, selKind: undefined, selIndex: undefined, drag: undefined },
+          state: { ...st, selKind: undefined, selIndex: undefined, drag: undefined, guides: undefined },
         };
       }
     }
@@ -515,11 +743,11 @@ export function surfaceEvent(p: P, plan: CasePlan, ev: Pointer, surface: Surface
     return null;
   }
 
-  // Pointer down: pick layer or start dragging an item
+  // Pointer down: pick layer or start dragging an item (including 2-point channel endpoints chA / chB)
   if (ev.type === 'down') {
     if (ev.hit?.startsWith('pickLayer:')) {
       const num = Number(ev.hit.slice(10));
-      return { state: { ...st, layerNum: Math.max(1, Math.min(plan.layers.length, num)), drag: undefined } };
+      return { state: { ...st, layerNum: Math.max(1, Math.min(plan.layers.length, num)), drag: undefined, guides: undefined } };
     }
     if (ev.hit?.startsWith('comp:')) {
       const idx = Number(ev.hit.slice(5));
@@ -531,6 +759,7 @@ export function surfaceEvent(p: P, plan: CasePlan, ev: Pointer, surface: Surface
           ...st,
           selKind: 'comp',
           selIndex: idx,
+          guides: undefined,
           drag: { kind: 'comp-move', index: idx, startX: ev.x, startY: ev.y, origX: item.x, origY: item.y, origZ: item.zOffset },
         },
       };
@@ -545,7 +774,35 @@ export function surfaceEvent(p: P, plan: CasePlan, ev: Pointer, surface: Surface
           ...st,
           selKind: 'comp',
           selIndex: idx,
+          guides: undefined,
           drag: { kind: 'comp-z', index: idx, startX: ev.x, startY: ev.y, origX: item.x, origY: item.y, origZ: item.zOffset },
+        },
+      };
+    }
+    if (ev.hit?.startsWith('chA:') || ev.hit?.startsWith('chB:')) {
+      const isA = ev.hit.startsWith('chA:');
+      const idx = Number(ev.hit.slice(4));
+      const item = readChannels(p.channels)[idx];
+      if (!item) return null;
+      const ep = channelEndpoints(item);
+      return {
+        select: { channels: idx, components: -1, fasteners: -1 },
+        state: {
+          ...st,
+          selKind: 'channel',
+          selIndex: idx,
+          guides: undefined,
+          drag: {
+            kind: isA ? 'channel-a' : 'channel-b',
+            index: idx,
+            startX: ev.x,
+            startY: ev.y,
+            origX: isA ? ep.ax : ep.bx,
+            origY: isA ? ep.ay : ep.by,
+            origZ: 0,
+            anchorX: isA ? ep.bx : ep.ax,
+            anchorY: isA ? ep.by : ep.ay,
+          },
         },
       };
     }
@@ -559,6 +816,7 @@ export function surfaceEvent(p: P, plan: CasePlan, ev: Pointer, surface: Surface
           ...st,
           selKind: 'channel',
           selIndex: idx,
+          guides: undefined,
           drag: { kind: 'channel-move', index: idx, startX: ev.x, startY: ev.y, origX: item.x, origY: item.y, origZ: 0 },
         },
       };
@@ -573,6 +831,7 @@ export function surfaceEvent(p: P, plan: CasePlan, ev: Pointer, surface: Surface
           ...st,
           selKind: 'fastener',
           selIndex: idx,
+          guides: undefined,
           drag: { kind: 'fastener-move', index: idx, startX: ev.x, startY: ev.y, origX: item.x, origY: item.y, origZ: 0 },
         },
       };
@@ -580,28 +839,32 @@ export function surfaceEvent(p: P, plan: CasePlan, ev: Pointer, surface: Surface
     // Empty click clears selection
     return {
       select: { components: -1, channels: -1, fasteners: -1 },
-      state: { ...st, selKind: undefined, selIndex: undefined, drag: undefined },
+      state: { ...st, selKind: undefined, selIndex: undefined, drag: undefined, guides: undefined },
     };
   }
 
-  // Pointer drag move
+  // Pointer drag move (with magnetic snapping & visual guides unless Shift is held for fine move)
   if (ev.type === 'move' && ev.drag && st.drag) {
-    const snap = ev.shift ? round2 : roundHalf;
     const dx = unmirrorX(ev.x) - unmirrorX(st.drag.startX);
     const dy = ev.y - st.drag.startY;
+    const freeFine = Boolean(ev.shift);
+
     if (st.drag.kind === 'comp-move') {
       const list = readComponents(p.components);
       const item = list[st.drag.index];
       if (!item) return null;
-      list[st.drag.index] = { ...item, x: snap(st.drag.origX + dx), y: snap(st.drag.origY + dy) };
-      return { patch: { components: writeComponents(list) } };
+      const rawX = st.drag.origX + dx;
+      const rawY = st.drag.origY + dy;
+      const snapped = freeFine ? { x: round2(rawX), y: round2(rawY), guides: [] } : magneticSnap(rawX, rawY, plan, 'comp', st.drag.index);
+      list[st.drag.index] = { ...item, x: snapped.x, y: snapped.y };
+      return { patch: { components: writeComponents(list) }, state: { ...st, guides: snapped.guides } };
     }
     if (st.drag.kind === 'comp-z') {
       const list = readComponents(p.components);
       const item = list[st.drag.index];
       if (!item) return null;
       const dir = item.mount === 'back' ? -1 : 1;
-      const nextZ = Math.max(0, snap(st.drag.origZ + dy * dir));
+      const nextZ = Math.max(0, (freeFine ? round2 : roundHalf)(st.drag.origZ + dy * dir));
       list[st.drag.index] = { ...item, zOffset: nextZ };
       return { patch: { components: writeComponents(list) } };
     }
@@ -609,20 +872,42 @@ export function surfaceEvent(p: P, plan: CasePlan, ev: Pointer, surface: Surface
       const list = readChannels(p.channels);
       const item = list[st.drag.index];
       if (!item) return null;
-      list[st.drag.index] = { ...item, x: snap(st.drag.origX + dx), y: snap(st.drag.origY + dy) };
-      return { patch: { channels: writeChannels(list) } };
+      const rawX = st.drag.origX + dx;
+      const rawY = st.drag.origY + dy;
+      const snapped = freeFine ? { x: round2(rawX), y: round2(rawY), guides: [] } : magneticSnap(rawX, rawY, plan, 'channel', st.drag.index);
+      list[st.drag.index] = { ...item, x: snapped.x, y: snapped.y };
+      return { patch: { channels: writeChannels(list) }, state: { ...st, guides: snapped.guides } };
+    }
+    if ((st.drag.kind === 'channel-a' || st.drag.kind === 'channel-b') && st.drag.anchorX !== undefined && st.drag.anchorY !== undefined) {
+      const list = readChannels(p.channels);
+      const item = list[st.drag.index];
+      if (!item) return null;
+      const rawX = st.drag.origX + dx;
+      const rawY = st.drag.origY + dy;
+      const snapped = freeFine ? { x: round2(rawX), y: round2(rawY), guides: [] } : magneticSnap(rawX, rawY, plan, 'channel', st.drag.index);
+      const ax = st.drag.kind === 'channel-a' ? snapped.x : st.drag.anchorX;
+      const ay = st.drag.kind === 'channel-a' ? snapped.y : st.drag.anchorY;
+      const bx = st.drag.kind === 'channel-b' ? snapped.x : st.drag.anchorX;
+      const by = st.drag.kind === 'channel-b' ? snapped.y : st.drag.anchorY;
+      const len = Math.max(2, round2(Math.hypot(bx - ax, by - ay)));
+      const rot = round2(((Math.atan2(by - ay, bx - ax) * 180) / Math.PI + 360) % 360);
+      list[st.drag.index] = { ...item, x: round2((ax + bx) / 2), y: round2((ay + by) / 2), len, rot };
+      return { patch: { channels: writeChannels(list) }, state: { ...st, guides: snapped.guides } };
     }
     if (st.drag.kind === 'fastener-move') {
       const list = readFasteners(p.fasteners);
       const item = list[st.drag.index];
       if (!item) return null;
-      list[st.drag.index] = { ...item, x: snap(st.drag.origX + dx), y: snap(st.drag.origY + dy) };
-      return { patch: { fasteners: writeFasteners(list) } };
+      const rawX = st.drag.origX + dx;
+      const rawY = st.drag.origY + dy;
+      const snapped = freeFine ? { x: round2(rawX), y: round2(rawY), guides: [] } : magneticSnap(rawX, rawY, plan, 'fastener', st.drag.index);
+      list[st.drag.index] = { ...item, x: snapped.x, y: snapped.y };
+      return { patch: { fasteners: writeFasteners(list) }, state: { ...st, guides: snapped.guides } };
     }
   }
 
   if (ev.type === 'up' && st.drag) {
-    return { state: { ...st, drag: undefined } };
+    return { state: { ...st, drag: undefined, guides: undefined } };
   }
 
   return null;
