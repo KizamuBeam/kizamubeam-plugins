@@ -38,14 +38,33 @@ function bbox(sp) {
   return { x0, y0, x1, y1 };
 }
 
-/** Simple test boolean stub: keeps outer(s) + inner cutouts, and simulates splitting a frame when ports hit both left & right */
+/**
+ * Lightweight boolean stub that also enforces the real host.boolean even-odd invariant:
+ * no two shapes passed together inside the same `b` array may overlap (otherwise Clipper's pftEvenOdd
+ * normalization would cancel their intersection back into solid material).
+ */
+function boxesOverlap(a, b) {
+  return a.x1 > b.x0 + 1e-6 && a.x0 < b.x1 - 1e-6 && a.y1 > b.y0 + 1e-6 && a.y0 < b.y1 - 1e-6;
+}
+
 function stubBoolean({ op, a, b = [] }) {
+  if (b.length > 1) {
+    const bbs = b.map(bbox);
+    for (let i = 0; i < bbs.length; i++) {
+      for (let j = i + 1; j < bbs.length; j++) {
+        assert.ok(
+          !boxesOverlap(bbs[i], bbs[j]),
+          `host.boolean(${op}) received overlapping shapes inside b[${i}] and b[${j}] — would invert under pftEvenOdd!`,
+        );
+      }
+    }
+  }
   if (op === 'union') return [...a, ...b];
   if (op === 'difference') {
     const outer = a[0];
     if (!outer) return [];
     const ob = bbox(outer);
-    const cuts = b.filter(Boolean);
+    const cuts = [...a.slice(1), ...b.filter(Boolean)];
     // Detect opposite-wall port channels cutting both left and right edges of a hollow frame
     const hitsLeft = cuts.some((c) => { const cb = bbox(c); return cb.x0 < ob.x0 - 1 && cb.x1 > ob.x0 + 2; });
     const hitsRight = cuts.some((c) => { const cb = bbox(c); return cb.x1 > ob.x1 + 1 && cb.x0 < ob.x1 - 2; });
@@ -54,7 +73,7 @@ function stubBoolean({ op, a, b = [] }) {
       return cb.x0 > ob.x0 + 1 && cb.x1 < ob.x1 - 1 && cb.y0 > ob.y0 + 1 && cb.y1 < ob.y1 - 1 && (cb.x1 - cb.x0) > (ob.x1 - ob.x0) * 0.45;
     });
     if (cavity && hitsLeft && hitsRight) {
-      // Split into top strip and bottom strip around the cavity so island-splitting logic is exercised!
+      // Split into top strip and bottom strip around the cavity so island-splitting logic is exercised
       const cb = bbox(cavity);
       const topStrip = { closed: true, nodes: [{ x: ob.x0, y: ob.y0 }, { x: ob.x1, y: ob.y0 }, { x: ob.x1, y: cb.y0 }, { x: ob.x0, y: cb.y0 }] };
       const botStrip = { closed: true, nodes: [{ x: ob.x0, y: cb.y1 }, { x: ob.x1, y: cb.y1 }, { x: ob.x1, y: ob.y1 }, { x: ob.x0, y: ob.y1 }] };

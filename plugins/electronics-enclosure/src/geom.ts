@@ -579,6 +579,33 @@ function planTitleBox(p: P, plan: StackPlan, keepOuts: KeepOutRect[]): { text: s
   return null;
 }
 
+// ---------- Safe boolean helpers ----------
+// host.boolean normalizes each input side (`a` and `b`) with even-odd parity: two overlapping shapes inside
+// the same `b` array would cancel each other out (leaving solid plugs where a port channel overlaps the cavity).
+// Always union/subtract potentially overlapping contours one by one, and only batch strictly disjoint hole sets.
+
+function unionEach(base: SubPath[], additions: SubPath[]): SubPath[] {
+  let cur = base;
+  for (const add of additions) {
+    cur = host.boolean({ op: 'union', a: cur, b: [add] });
+  }
+  return cur;
+}
+
+function subtractEach(base: SubPath[], cuts: SubPath[]): SubPath[] {
+  let cur = base;
+  for (const cut of cuts) {
+    if (!cur.length) break;
+    cur = host.boolean({ op: 'difference', a: cur, b: [cut] });
+  }
+  return cur;
+}
+
+function subtractDisjoint(base: SubPath[], cuts: SubPath[]): SubPath[] {
+  if (!cuts.length || !base.length) return base;
+  return host.boolean({ op: 'difference', a: base, b: cuts });
+}
+
 // ---------- Main layer geometry generator ----------
 
 function buildLayerRaw(p: P, plan: StackPlan, layer: LayerSpec): { subs: SubPath[]; lidMarks: SubPath[] } {
@@ -587,78 +614,77 @@ function buildLayerRaw(p: P, plan: StackPlan, layer: LayerSpec): { subs: SubPath
   const lidStyle = p.lidStyle as LidStyle;
 
   // 1. Outer plate contour
-  let outer: SubPath[] = [roundedRect(outerW, outerD, outerR)];
+  let subs: SubPath[] = [roundedRect(outerW, outerD, outerR)];
 
-  // Base mounting ears unioned seamlessly onto the base plate
+  // Base mounting ears unioned one by one onto the base plate
   if (layer.kind === 'base' && plan.ears.length) {
     const earSubs: SubPath[] = plan.ears.map((e) => {
       const shift = e.x < 0 ? 4 : -4;
       return roundedRectAt(e.x + shift / 2, e.y, e.earW + Math.abs(shift), e.earH, Math.min(e.earH / 2, 4));
     });
-    outer = host.boolean({ op: 'union', a: outer, b: earSubs });
+    subs = unionEach(subs, earSubs);
   }
 
-  // 2. Collect all cutouts to subtract from this layer
-  const cutouts: SubPath[] = [];
   const lidMarks: SubPath[] = [];
 
-  // Corner bolts, hex nut pockets or dowels
-  for (const fc of corners) {
-    if (fastener === 'bolt' && bolt) {
-      if (layer.hexNut) {
-        cutouts.push(hexAt(fc.x, fc.y, bolt.nutAF + p.fitPlay));
-      } else {
-        cutouts.push(circle(fc.x, fc.y, (bolt.holeDia + p.fitPlay) / 2));
-      }
-    } else if (fastener === 'dowel') {
-      cutouts.push(circle(fc.x, fc.y, (p.dowelDia + p.fitPlay) / 2));
-    }
-  }
-
+  // 2. Subtract layer-specific cavities and potentially overlapping cutouts sequentially
   if (layer.kind === 'base') {
-    // Ear screw holes
-    for (const e of plan.ears) {
-      cutouts.push(circle(e.x, e.y, e.holeDia / 2));
-    }
-    // Wall-mount keyholes
-    for (const k of plan.keyholes) {
-      cutouts.push(...keyholeCutout(k.x, k.y, k.screwDia));
-    }
-    // PCB mounting holes in base plate
-    for (const h of plan.pcbHoles) {
-      cutouts.push(circle(h.x, h.y, h.dia / 2));
-    }
+    const earHoles = plan.ears.map((e) => circle(e.x, e.y, e.holeDia / 2));
+    subs = subtractDisjoint(subs, earHoles);
+    const keyholes: SubPath[] = [];
+    for (const k of plan.keyholes) keyholes.push(...keyholeCutout(k.x, k.y, k.screwDia));
+    subs = subtractEach(subs, keyholes);
+    const pcbHoleSubs = plan.pcbHoles.map((h) => circle(h.x, h.y, h.dia / 2));
+    subs = subtractEach(subs, pcbHoleSubs);
   } else if (layer.kind === 'under') {
     // Under-PCB spacer: perimeter support ledge unless standoff mode is selected
     const pcbMount = p.pcbMount as PcbMountMode;
     const ledge = pcbMount === 'standoff' ? 0 : Math.min(1.8, plan.pcbW * 0.14, plan.pcbD * 0.14);
     const uw = Math.max(4, cavityW - 2 * ledge);
     const ud = Math.max(4, cavityD - 2 * ledge);
-    cutouts.push(roundedRect(uw, ud, Math.max(0, Math.min(pcbR, uw / 2, ud / 2))));
-    cutouts.push(...mergedSidePortChannels(plan.ports, layer.portIndices, plan));
+    subs = subtractEach(subs, [
+      roundedRect(uw, ud, Math.max(0, Math.min(pcbR, uw / 2, ud / 2))),
+      ...mergedSidePortChannels(plan.ports, layer.portIndices, plan),
+    ]);
   } else if (layer.kind === 'wall') {
-    // Full PCB cavity + intersecting side port channels (merged per edge so no loose scrap pillars form)
-    cutouts.push(roundedRect(cavityW, cavityD, Math.min(pcbR, cavityW / 2, cavityD / 2)));
-    cutouts.push(...mergedSidePortChannels(plan.ports, layer.portIndices, plan));
+    // Full PCB cavity + intersecting side port channels (merged per edge, subtracted sequentially)
+    subs = subtractEach(subs, [
+      roundedRect(cavityW, cavityD, Math.min(pcbR, cavityW / 2, cavityD / 2)),
+      ...mergedSidePortChannels(plan.ports, layer.portIndices, plan),
+    ]);
   } else if (layer.kind === 'lid') {
     if (lidStyle === 'frame') {
       const lip = Math.min(2.0, plan.pcbW * 0.14, plan.pcbD * 0.14);
       const fw = Math.max(4, cavityW - 2 * lip);
       const fd = Math.max(4, cavityD - 2 * lip);
-      cutouts.push(roundedRect(fw, fd, Math.max(0, Math.min(pcbR, fw / 2, fd / 2))));
+      subs = subtractEach(subs, [roundedRect(fw, fd, Math.max(0, Math.min(pcbR, fw / 2, fd / 2)))]);
     } else {
       const feat = lidFeatures(p, plan);
-      cutouts.push(...feat.cuts);
+      subs = subtractEach(subs, feat.cuts);
       const titleInfo = planTitleBox(p, plan, feat.keepOuts);
       if (titleInfo) {
         feat.keepOuts.push(titleInfo.box);
         lidMarks.push(...strokeText(titleInfo.text, titleInfo.size, { x: titleInfo.x, y: titleInfo.y, align: 'center', valign: 'middle' }));
       }
-      cutouts.push(...lidVentilation(lidStyle, plan, feat.keepOuts));
+      // Vent holes are spaced with >= 1.9 mm webs and clear of all keep-outs, so they are strictly disjoint
+      subs = subtractDisjoint(subs, lidVentilation(lidStyle, plan, feat.keepOuts));
     }
   }
 
-  const subs = cutouts.length ? host.boolean({ op: 'difference', a: outer, b: cutouts }) : outer;
+  // 3. Corner bolts, hex nut pockets or dowels (4 strictly disjoint corner holes)
+  const cornerHoles: SubPath[] = [];
+  for (const fc of corners) {
+    if (fastener === 'bolt' && bolt) {
+      if (layer.hexNut) {
+        cornerHoles.push(hexAt(fc.x, fc.y, bolt.nutAF + p.fitPlay));
+      } else {
+        cornerHoles.push(circle(fc.x, fc.y, (bolt.holeDia + p.fitPlay) / 2));
+      }
+    } else if (fastener === 'dowel') {
+      cornerHoles.push(circle(fc.x, fc.y, (p.dowelDia + p.fitPlay) / 2));
+    }
+  }
+  subs = subtractDisjoint(subs, cornerHoles);
 
   if (layer.kind === 'lid' && p.portLabels) {
     lidMarks.push(...buildLidPortLabels(plan, subs));
