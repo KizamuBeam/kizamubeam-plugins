@@ -27,6 +27,7 @@
     {
       "id": "org.kizamubeam.ruler",
       "type": "generator",
+      "category": "measure",
       "api": 1,
       "version": 1,
       "kind": "part",

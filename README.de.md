@@ -50,6 +50,8 @@ Dieses Repository enthält Plugins für [KizamuBeam](https://github.com/KizamuBe
 
 Optional kann ein Plugin eigene Bilder mitbringen: `"iconImage": "@icon.png"` (quadratisches PNG, 32–512 px, höchstens 128 KB) für seine Kachel im Werkzeugkasten und `"previewImage": "@preview.png"` (PNG oder JPEG, 120–2048 px je Seite, höchstens 512 KB) für das Fenster Erweiterungen. `npm run pack` übernimmt die Dateien ins Paket, der Katalog veröffentlicht sie neben `catalog.json`. `icon` als Rückfall für ältere App-Versionen behalten. Details: [Icon and preview picture](https://github.com/KizamuBeam/kizamubeam/blob/main/docs/plugins.md#icon-and-preview-picture).
 
+Mit `"category"` auf dem Plugin-Eintrag in `plugin.json` ordnet sich das Plugin direkt in die passende Werkzeugkasten-Gruppe ein und lässt sich im Fenster Erweiterungen filtern: Kerngruppen (`mech`, `box`, `model3d`, `cad`, `join`, `arrange`, `text`, `image`, `laser`), feste Plugin-Kategorien (`decor`, `games`, `signs`, `measure`) oder eine eigene Kleinbuchstaben-Kennung mit übersetztem `"category.label"` (optional `"category.chip"`) in `texts` und optionalem `"categoryIcon"`.
+
 Die vollständige API-Dokumentation steht in [docs/plugins.md](https://github.com/KizamuBeam/kizamubeam/blob/main/docs/plugins.md) im Haupt-Repository.
 
 ## Lizenz

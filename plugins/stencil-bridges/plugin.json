@@ -29,6 +29,7 @@
     {
       "id": "org.kizamubeam.stencil-bridges",
       "type": "pathtool",
+      "category": "join",
       "api": 1,
       "version": 1,
       "runtime": "js",

@@ -25,6 +25,7 @@
     {
       "id": "org.kizamubeam.street-map",
       "type": "generator",
+      "category": "signs",
       "api": 1,
       "version": 1,
       "kind": "part",

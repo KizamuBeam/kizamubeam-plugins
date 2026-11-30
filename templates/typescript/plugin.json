@@ -17,6 +17,7 @@
       "runtime": "js",
       "code": "@dist/plugin.js",
       "dialog": { "version": 1 },
+      "category": "signs",
       "icon": "rect",
       "params": [
         { "key": "width", "type": "length", "min": 10, "max": 500, "def": 70 },

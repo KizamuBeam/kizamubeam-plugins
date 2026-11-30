@@ -347,13 +347,14 @@ function getGitUserName() {
 }
 
 function parseArgs(argv) {
-  const opts = { slug: '', template: '', type: '', yes: false, help: false };
+  const opts = { slug: '', template: '', type: '', category: '', yes: false, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-h' || a === '--help') opts.help = true;
     else if (a === '-y' || a === '--yes') opts.yes = true;
     else if (a === '--template' && argv[i + 1]) opts.template = argv[++i];
     else if (a === '--type' && argv[i + 1]) opts.type = argv[++i];
+    else if (a === '--category' && argv[i + 1]) opts.category = argv[++i];
     else if (!a.startsWith('-') && !opts.slug) opts.slug = a;
   }
   return opts;
@@ -370,6 +371,7 @@ Verwendung:
 Optionen:
   --template <ts|rust>            Sprache / Runtime (ts oder rust)
   --type <part|assembly|pathtool> Plugin-Typ (part, assembly oder pathtool)
+  --category <id>                 Werkzeugkasten-Kategorie (z. B. box, model3d, decor, games, signs, measure)
   -y, --yes                       Ohne Rückfragen mit Standardwerten erstellen
   -h, --help                      Diese Hilfe anzeigen
 `);
@@ -390,6 +392,7 @@ function buildManifest(cfg) {
   const pluginEntry = {
     id: cfg.id,
     type: isPathTool ? 'pathtool' : 'generator',
+    ...(cfg.category ? { category: cfg.category } : {}),
     api: 1,
     version: 1,
     ...(isPathTool ? {} : { kind: cfg.type }),
@@ -790,7 +793,31 @@ async function main() {
     });
   }
 
-  // 7. Icon
+  // 7. Category
+  let category = args.category || (type === 'pathtool' ? 'join' : type === 'assembly' ? 'box' : 'decor');
+  if (!args.category && !args.yes) {
+    category = await promptSelect({
+      message: 'Werkzeugkasten-Kategorie wählen',
+      options: [
+        { value: 'box', label: 'Boxen und Möbel (box)', hint: 'Kästen, Gehäuse, Möbel' },
+        { value: 'model3d', label: '3D-Steckmodelle (model3d)', hint: 'Slicer, 3D-Baugruppen' },
+        { value: 'decor', label: 'Deko und Kunst (decor)', hint: 'Uhren, Schichtbilder, Dekoration' },
+        { value: 'games', label: 'Spiele und Puzzles (games)', hint: 'Puzzles, Labyrinthe, Spielbretter' },
+        { value: 'signs', label: 'Schilder und Karten (signs)', hint: 'Hausnummern, Karten, Anhänger' },
+        { value: 'measure', label: 'Messen und Werkzeuge (measure)', hint: 'Lineale, Skalen, Lehren' },
+        { value: 'mech', label: 'Mechanik (mech)', hint: 'Zahnräder, Antriebe' },
+        { value: 'join', label: 'Verbindungen und Biegen (join)', hint: 'Schablonenstege, Steckverbindungen' },
+        { value: 'arrange', label: 'Vervielfältigen und Anordnen (arrange)', hint: 'Muster, Anordnungen' },
+        { value: 'text', label: 'Text und Daten (text)', hint: 'Schriften, Codes, Serien' },
+        { value: 'image', label: 'Bild (image)', hint: 'Bildfilter & Bildverarbeitung' },
+        { value: 'laser', label: 'Laser und Kalibrieren (laser)', hint: 'Tests & Kalibrierung' },
+        { value: 'cad', label: 'Skizzen mit Beziehungen (cad)', hint: 'Skizzenwerkzeuge' },
+        { value: '', label: 'Keine (unter „Aus Erweiterungen“)', hint: 'Ohne feste Kategorie' },
+      ],
+    });
+  }
+
+  // 8. Icon
   let icon = type === 'pathtool' ? 'text' : type === 'assembly' ? 'box' : 'rect';
   if (!args.yes) {
     icon = await promptSelect({
@@ -808,17 +835,18 @@ async function main() {
     });
   }
 
-  const cfg = { slug, template, type, id, nameDe, nameEn, descDe, descEn, author, version, icon };
+  const cfg = { slug, template, type, category, id, nameDe, nameEn, descDe, descEn, author, version, icon };
 
-  // 8. Summary & Confirm
+  // 9. Summary & Confirm
   if (!args.yes) {
     console.log(`${S.stepDone}  ${c.bold}Zusammenfassung${c.reset}`);
-    console.log(`${S.bar}  ${c.dim}Ordner:${c.reset}   plugins/${cfg.slug}`);
-    console.log(`${S.bar}  ${c.dim}Sprache:${c.reset}  ${cfg.template === 'rust' ? 'Rust (WASM)' : 'TypeScript (QuickJS)'}`);
-    console.log(`${S.bar}  ${c.dim}Typ:${c.reset}      ${cfg.type}`);
-    console.log(`${S.bar}  ${c.dim}ID:${c.reset}       ${cfg.id}`);
-    console.log(`${S.bar}  ${c.dim}Name:${c.reset}     ${cfg.nameDe} / ${cfg.nameEn}`);
-    console.log(`${S.bar}  ${c.dim}Autor:${c.reset}    ${cfg.author} (v${cfg.version})`);
+    console.log(`${S.bar}  ${c.dim}Ordner:${c.reset}     plugins/${cfg.slug}`);
+    console.log(`${S.bar}  ${c.dim}Sprache:${c.reset}    ${cfg.template === 'rust' ? 'Rust (WASM)' : 'TypeScript (QuickJS)'}`);
+    console.log(`${S.bar}  ${c.dim}Typ:${c.reset}        ${cfg.type}`);
+    console.log(`${S.bar}  ${c.dim}Kategorie:${c.reset}  ${cfg.category || '(Aus Erweiterungen)'}`);
+    console.log(`${S.bar}  ${c.dim}ID:${c.reset}         ${cfg.id}`);
+    console.log(`${S.bar}  ${c.dim}Name:${c.reset}       ${cfg.nameDe} / ${cfg.nameEn}`);
+    console.log(`${S.bar}  ${c.dim}Autor:${c.reset}      ${cfg.author} (v${cfg.version})`);
     console.log(`${S.bar}`);
 
     const ok = await promptConfirm({

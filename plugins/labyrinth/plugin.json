@@ -24,6 +24,7 @@
     {
       "id": "org.kizamubeam.labyrinth",
       "type": "generator",
+      "category": "games",
       "api": 1,
       "version": 1,
       "kind": "assembly",
