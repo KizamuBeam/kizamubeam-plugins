@@ -24,6 +24,7 @@
     {
       "id": "org.kizamubeam.jigsaw",
       "type": "generator",
+      "category": "games",
       "api": 1,
       "version": 2,
       "kind": "assembly",

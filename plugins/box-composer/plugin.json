@@ -24,6 +24,7 @@
     {
       "id": "org.kizamubeam.box-composer",
       "type": "generator",
+      "category": "box",
       "api": 1,
       "version": 2,
       "kind": "assembly",

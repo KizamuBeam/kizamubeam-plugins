@@ -29,6 +29,7 @@
       "dialog": {
         "version": 1
       },
+      "category": "signs",
       "icon": "rect",
       "params": [
         {

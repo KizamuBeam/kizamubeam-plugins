@@ -79,6 +79,23 @@ if (existsSync(pluginsDir)) {
           plugs.flatMap((x) => (Array.isArray(x.network) ? x.network.map((h) => h?.hostname ?? h).filter(Boolean) : [])),
         ),
       ].sort();
+      const categories = [
+        ...new Set(
+          plugs
+            .map((x) => x.category)
+            .filter((c) => typeof c === 'string' && /^[a-z][a-z0-9-]{1,31}$/.test(c) && !['all', 'fav', 'recent', 'pack'].includes(c)),
+        ),
+      ].sort();
+      const categoryLabels = {};
+      for (const pl of plugs) {
+        if (typeof pl.category !== 'string' || !categories.includes(pl.category) || !pl.texts || typeof pl.texts !== 'object') continue;
+        for (const [l, dict] of Object.entries(pl.texts)) {
+          const lbl = typeof dict?.['category.label'] === 'string' ? dict['category.label'].trim() : '';
+          if (!lbl) continue;
+          if (!categoryLabels[pl.category]) categoryLabels[pl.category] = {};
+          if (!categoryLabels[pl.category][l]) categoryLabels[pl.category][l] = lbl.slice(0, 60);
+        }
+      }
 
       entries.push({
         id: raw.id,
@@ -95,6 +112,8 @@ if (existsSync(pluginsDir)) {
         plugins: plugs.length,
         ...(plugs.length ? { runtimes, pluginApi, codeSize } : {}),
         ...(network.length ? { network } : {}),
+        ...(categories.length ? { categories } : {}),
+        ...(Object.keys(categoryLabels).length ? { categoryLabels } : {}),
         ...catalogImages(raw),
         source: `${REPO}/plugins/${dirName}`,
         file,
