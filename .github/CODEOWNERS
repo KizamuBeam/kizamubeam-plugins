@@ -1,0 +1,7 @@
+# Require maintainer review on workflows, build/signing scripts, SDK, and plugins
+/.github/ @negurvulkan
+/scripts/ @negurvulkan
+/sdk/ @negurvulkan
+/package.json @negurvulkan
+/package-lock.json @negurvulkan
+* @negurvulkan

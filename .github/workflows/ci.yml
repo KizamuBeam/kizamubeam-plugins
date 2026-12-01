@@ -1,0 +1,249 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Reject committed build outputs
+        run: |
+          if git ls-files | grep -E '(^|/)dist/|(^|/)target/|\.kzp$'; then
+            echo "::error::Build outputs (dist/, target/, *.kzp) must not be committed."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check unique pack IDs and PR version bumps
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node --input-type=module << 'EOF'
+          import { execFileSync } from 'node:child_process';
+          import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+          import { join } from 'node:path';
+
+          const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
+          function parseSemver(v) {
+            const m = SEMVER_RE.exec(String(v ?? ''));
+            if (!m) return null;
+            return { major: +m[1], minor: +m[2], patch: +m[3], pre: m[4] ?? '' };
+          }
+          function compareSemver(a, b) {
+            for (const k of ['major', 'minor', 'patch']) {
+              if (a[k] !== b[k]) return a[k] - b[k];
+            }
+            if (a.pre === b.pre) return 0;
+            if (!a.pre) return 1;
+            if (!b.pre) return -1;
+            return a.pre.localeCompare(b.pre);
+          }
+
+          const seenPackIds = new Map();
+          const seenPluginIds = new Map();
+          for (const slug of readdirSync('plugins').sort()) {
+            const dir = join('plugins', slug);
+            if (!statSync(dir).isDirectory()) continue;
+            const manifestPath = join(dir, 'plugin.json');
+            if (!existsSync(manifestPath)) continue;
+            const raw = JSON.parse(readFileSync(manifestPath, 'utf8'));
+            if (!parseSemver(raw.version)) {
+              console.error(`::error file=${manifestPath}::Invalid semver pack version "${raw.version}".`);
+              process.exit(1);
+            }
+            if (seenPackIds.has(raw.id)) {
+              console.error(`::error file=${manifestPath}::Duplicate pack id "${raw.id}" (already used in ${seenPackIds.get(raw.id)}).`);
+              process.exit(1);
+            }
+            seenPackIds.set(raw.id, manifestPath);
+            for (const p of raw.plugins ?? []) {
+              if (seenPluginIds.has(p.id)) {
+                console.error(`::error file=${manifestPath}::Duplicate plugin id "${p.id}" (already used in ${seenPluginIds.get(p.id)}).`);
+                process.exit(1);
+              }
+              seenPluginIds.set(p.id, manifestPath);
+            }
+          }
+
+          if (process.env.EVENT_NAME === 'pull_request' && process.env.BASE_SHA) {
+            const diffRaw = execFileSync('git', ['diff', '--name-only', '-z', `${process.env.BASE_SHA}...HEAD`], { encoding: 'utf8' });
+            const touchedSlugs = new Set();
+            for (const file of diffRaw.split('\0').filter(Boolean)) {
+              const m = /^plugins\/([^/]+)\/(.+)$/.exec(file);
+              if (!m) continue;
+              const [, slug, rest] = m;
+              if (rest.startsWith('test/') || /^README(\.[^/]+)?\.md$/i.test(rest)) continue;
+              touchedSlugs.add(slug);
+            }
+            let failed = false;
+            for (const slug of [...touchedSlugs].sort()) {
+              const manifestPath = `plugins/${slug}/plugin.json`;
+              if (!existsSync(manifestPath)) continue;
+              let baseJson;
+              try {
+                baseJson = execFileSync('git', ['show', `${process.env.BASE_SHA}:${manifestPath}`], {
+                  encoding: 'utf8',
+                  stdio: ['ignore', 'pipe', 'ignore'],
+                });
+              } catch {
+                continue; // New plugin
+              }
+              const baseVer = JSON.parse(baseJson).version;
+              const headVer = JSON.parse(readFileSync(manifestPath, 'utf8')).version;
+              const a = parseSemver(headVer);
+              const b = parseSemver(baseVer);
+              if (!a || !b || compareSemver(a, b) <= 0) {
+                console.error(`::error file=${manifestPath}::Pack version must be bumped when plugin code, manifest, or assets change (base: ${baseVer}, head: ${headVer}).`);
+                failed = true;
+              }
+            }
+            if (failed) process.exit(1);
+          }
+          console.log(`Checked ${seenPackIds.size} pack(s) and ${seenPluginIds.size} plugin(s).`);
+          EOF
+
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build and validate plugins
+        run: npm test
+
+      - name: Run plugin unit tests
+        run: node --test plugins/*/test/*.test.mjs
+
+      - name: Dry-run catalog build
+        run: node scripts/build-catalog.mjs /tmp/catalog-check
+
+  plugin-check:
+    name: plugin-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Determine plugins to check
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          node --input-type=module << 'EOF'
+          import { execFileSync } from 'node:child_process';
+          import { appendFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+          import { join } from 'node:path';
+
+          const allSlugs = readdirSync('plugins')
+            .filter((s) => statSync(join('plugins', s)).isDirectory() && existsSync(join('plugins', s, 'plugin.json')))
+            .sort();
+
+          let base = '';
+          if (process.env.EVENT_NAME === 'pull_request') {
+            base = process.env.BASE_SHA || '';
+          } else if (process.env.BEFORE_SHA && !/^0+$/.test(process.env.BEFORE_SHA)) {
+            base = process.env.BEFORE_SHA;
+          }
+
+          let targets = [];
+          if (!base) {
+            targets = allSlugs;
+          } else {
+            const diffRaw = execFileSync('git', ['diff', '--name-only', '-z', `${base}...HEAD`], { encoding: 'utf8' });
+            const files = diffRaw.split('\0').filter(Boolean);
+            if (files.some((f) => f.startsWith('sdk/'))) {
+              targets = allSlugs;
+            } else {
+              const set = new Set();
+              for (const f of files) {
+                const m = /^plugins\/([^/]+)\//.exec(f);
+                if (m && allSlugs.includes(m[1])) set.add(m[1]);
+              }
+              targets = [...set].sort();
+            }
+          }
+
+          console.log(targets.length ? `Checking plugins: ${targets.join(', ')}` : 'No plugin or SDK changes — skipping plugin:check.');
+          appendFileSync(process.env.GITHUB_OUTPUT, `plugins=${targets.join(' ')}\n`);
+          EOF
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.scope.outputs.plugins != ''
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        if: steps.scope.outputs.plugins != ''
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+
+      - name: Install plugin repo dependencies
+        if: steps.scope.outputs.plugins != ''
+        run: npm ci
+
+      - name: Build target plugins
+        if: steps.scope.outputs.plugins != ''
+        env:
+          PLUGINS: ${{ steps.scope.outputs.plugins }}
+        run: |
+          for slug in $PLUGINS; do
+            npm run pack -- "plugins/$slug"
+          done
+
+      - name: Checkout KizamuBeam for plugin:check
+        if: steps.scope.outputs.plugins != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: KizamuBeam/kizamubeam
+          ref: main
+          path: _kizamubeam
+          persist-credentials: false
+
+      - name: Install KizamuBeam dependencies
+        if: steps.scope.outputs.plugins != ''
+        run: npm --prefix _kizamubeam ci
+
+      - name: Run KizamuBeam plugin:check
+        if: steps.scope.outputs.plugins != ''
+        env:
+          PLUGINS: ${{ steps.scope.outputs.plugins }}
+        run: |
+          for slug in $PLUGINS; do
+            echo "::group::plugin:check $slug"
+            npm --prefix _kizamubeam run plugin:check -- "$PWD/plugins/$slug"
+            echo "::endgroup::"
+          done
