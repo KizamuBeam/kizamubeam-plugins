@@ -52,6 +52,8 @@ Optional kann ein Plugin eigene Bilder mitbringen: `"iconImage": "@icon.png"` (q
 
 Mit `"category"` auf dem Plugin-Eintrag in `plugin.json` ordnet sich das Plugin direkt in die passende Werkzeugkasten-Gruppe ein und lässt sich im Fenster Erweiterungen filtern: Kerngruppen (`mech`, `box`, `model3d`, `cad`, `join`, `arrange`, `text`, `image`, `laser`), feste Plugin-Kategorien (`decor`, `games`, `signs`, `measure`) oder eine eigene Kleinbuchstaben-Kennung mit übersetztem `"category.label"` (optional `"category.chip"`) in `texts` und optionalem `"categoryIcon"`.
 
+**Eigenes Plugin schreiben?** Der [Leitfaden für Plugin-Entwickler](docs/plugin-development.md) (englisch) erklärt Ablauf, Manifest, Host-Funktionen, Tests, Versionierung und Veröffentlichung. KI-Coding-Agenten folgen [AGENTS.md](AGENTS.md).
+
 Die vollständige API-Dokumentation steht in [docs/plugins.md](https://github.com/KizamuBeam/kizamubeam/blob/main/docs/plugins.md) im Haupt-Repository.
 
 ## Lizenz

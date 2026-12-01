@@ -1,6 +1,6 @@
 //! Template for a KizamuBeam generator plugin in Rust: a name tag with a hanging hole.
-//! Copy this folder to plugins/<your-name>/, change the ids in plugin.json and Cargo.toml, fix the path to the SDK
-//! in Cargo.toml (`../sdk/rust`) and build with `npm run plugin:pack -- --build plugins/<your-name>`.
+//! Copy this folder to plugins/<your-name>/, change the ids in plugin.json and Cargo.toml and build with
+//! `npm run pack -- plugins/<your-name>` (see docs/plugin-development.md).
 use kzb_plugin::{export_plugin, geom, GenResult, Issue, Part, Plugin};
 use serde::Deserialize;
 
