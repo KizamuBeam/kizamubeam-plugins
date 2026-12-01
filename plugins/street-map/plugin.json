@@ -2,7 +2,7 @@
   "format": "kizamubeam-pack",
   "formatVersion": 2,
   "id": "org.kizamubeam.street-map",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "name": {
     "en": "Street map",
     "de": "Stadtplan",
@@ -73,6 +73,19 @@
           "attribution": "© OpenStreetMap contributors"
         },
         {
+          "id": "overpassVk",
+          "base": "https://maps.mail.ru/osm/tools/overpass/api",
+          "methods": [
+            "POST"
+          ],
+          "types": [
+            "json"
+          ],
+          "rate": 1,
+          "purpose": "net.overpassVk",
+          "attribution": "© OpenStreetMap contributors"
+        },
+        {
           "id": "overpassCoffee",
           "base": "https://overpass.private.coffee/api",
           "methods": [
@@ -83,19 +96,6 @@
           ],
           "rate": 1,
           "purpose": "net.overpassCoffee",
-          "attribution": "© OpenStreetMap contributors"
-        },
-        {
-          "id": "overpassDresel",
-          "base": "https://ovp.dresel.systems/api",
-          "methods": [
-            "POST"
-          ],
-          "types": [
-            "json"
-          ],
-          "rate": 1,
-          "purpose": "net.overpassDresel",
           "attribution": "© OpenStreetMap contributors"
         }
       ],
@@ -342,8 +342,8 @@
           "info.buildings": "Buildings",
           "net.nominatim": "Finds the place you search for (only when you press “Find place”)",
           "net.overpass": "Loads the roads, water and buildings around the place",
-          "net.overpassCoffee": "Second map server (private.coffee), used when the first one cannot be reached",
-          "net.overpassDresel": "Third map server (dresel.systems, Europe only), used when the others cannot be reached",
+          "net.overpassVk": "Second map server (VK Maps), used when the first one is busy or cannot be reached",
+          "net.overpassCoffee": "Third map server (private.coffee), used when the others cannot be reached",
           "serverDown": "No map server could be reached (connection failed: no internet, a firewall, or the servers are down). Try again later."
         },
         "de": {
@@ -394,8 +394,8 @@
           "info.buildings": "Gebäude",
           "net.nominatim": "Findet den gesuchten Ort (nur bei „Ort suchen“)",
           "net.overpass": "Lädt Straßen, Wasser und Gebäude rund um den Ort",
-          "net.overpassCoffee": "Zweiter Kartenserver (private.coffee), wenn der erste nicht erreichbar ist",
-          "net.overpassDresel": "Dritter Kartenserver (dresel.systems, nur Europa), wenn die anderen nicht erreichbar sind",
+          "net.overpassVk": "Zweiter Kartenserver (VK Maps), wenn der erste ausgelastet oder nicht erreichbar ist",
+          "net.overpassCoffee": "Dritter Kartenserver (private.coffee), wenn die anderen nicht erreichbar sind",
           "serverDown": "Kein Kartenserver war erreichbar (Verbindung fehlgeschlagen: kein Internet, eine Firewall oder die Server sind ausgefallen). Versuche es später noch einmal."
         },
         "it": {
@@ -446,8 +446,8 @@
           "info.buildings": "Edifici",
           "net.nominatim": "Trova il luogo cercato (solo con «Cerca luogo»)",
           "net.overpass": "Carica strade, acqua ed edifici intorno al luogo",
-          "net.overpassCoffee": "Secondo server delle mappe (private.coffee), se il primo non è raggiungibile",
-          "net.overpassDresel": "Terzo server delle mappe (dresel.systems, solo Europa), se gli altri non sono raggiungibili",
+          "net.overpassVk": "Secondo server delle mappe (VK Maps), se il primo è occupato o non raggiungibile",
+          "net.overpassCoffee": "Terzo server delle mappe (private.coffee), se gli altri non sono raggiungibili",
           "serverDown": "Nessun server delle mappe raggiungibile (connessione non riuscita: niente internet, un firewall o server non attivi). Riprova più tardi."
         },
         "es": {
@@ -498,8 +498,8 @@
           "info.buildings": "Edificios",
           "net.nominatim": "Encuentra el lugar que buscas (solo al pulsar «Buscar lugar»)",
           "net.overpass": "Carga las calles, el agua y los edificios alrededor del lugar",
-          "net.overpassCoffee": "Segundo servidor de mapas (private.coffee), si el primero no responde",
-          "net.overpassDresel": "Tercer servidor de mapas (dresel.systems, solo Europa), si los otros no responden",
+          "net.overpassVk": "Segundo servidor de mapas (VK Maps), si el primero está ocupado o no responde",
+          "net.overpassCoffee": "Tercer servidor de mapas (private.coffee), si los otros no responden",
           "serverDown": "No se pudo conectar con ningún servidor de mapas (sin internet, un cortafuegos o servidores caídos). Inténtalo más tarde."
         },
         "fr": {
@@ -550,8 +550,8 @@
           "info.buildings": "Bâtiments",
           "net.nominatim": "Trouve le lieu recherché (seulement avec « Chercher le lieu »)",
           "net.overpass": "Charge les rues, l'eau et les bâtiments autour du lieu",
-          "net.overpassCoffee": "Deuxième serveur de cartes (private.coffee), si le premier est injoignable",
-          "net.overpassDresel": "Troisième serveur de cartes (dresel.systems, Europe seulement), si les autres sont injoignables",
+          "net.overpassVk": "Deuxième serveur de cartes (VK Maps), si le premier est occupé ou injoignable",
+          "net.overpassCoffee": "Troisième serveur de cartes (private.coffee), si les autres sont injoignables",
           "serverDown": "Aucun serveur de cartes joignable (pas d'internet, un pare-feu ou serveurs en panne). Réessayez plus tard."
         },
         "pt-BR": {
@@ -602,8 +602,8 @@
           "info.buildings": "Prédios",
           "net.nominatim": "Encontra o lugar buscado (só ao clicar em “Buscar lugar”)",
           "net.overpass": "Carrega as ruas, a água e os prédios ao redor do lugar",
-          "net.overpassCoffee": "Segundo servidor de mapas (private.coffee), se o primeiro não responder",
-          "net.overpassDresel": "Terceiro servidor de mapas (dresel.systems, só Europa), se os outros não responderem",
+          "net.overpassVk": "Segundo servidor de mapas (VK Maps), se o primeiro estiver ocupado ou não responder",
+          "net.overpassCoffee": "Terceiro servidor de mapas (private.coffee), se os outros não responderem",
           "serverDown": "Nenhum servidor de mapas respondeu (sem internet, um firewall ou servidores fora do ar). Tente mais tarde."
         }
       }
