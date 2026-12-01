@@ -66,21 +66,13 @@ const BASE_QUERY =
 const BUILDING_QUERY = 'way["building"];';
 
 /**
- * Overpass servers in the order they are tried (ids from the manifest): the main instance, then public instances
- * listed on the OSM wiki (private.coffee: worldwide; dresel.systems: Europe). A server that cannot be reached or is
- * busy is skipped; the one that answered is asked first next time.
+ * Overpass servers in the order they are tried (ids from the manifest): the main instance, then public worldwide
+ * instances listed on the OSM wiki. A server that cannot be reached or is busy is skipped; the one that answered is
+ * asked first next time. OpenStreetMap France comes second: it answered within a second while overpass-api.de was at
+ * capacity (502) and private.coffee and kumi.systems ran into the time limit. A Europe-only instance (dresel.systems) used to be the last fallback;
+ * outside Europe it answers with an empty map, so it is no longer used.
  */
-const OVERPASS = ['overpass', 'overpassCoffee', 'overpassDresel'];
-/**
- * Servers that only hold part of the world, as [south, west, north, east] in degrees (generous). Outside it such a
- * server answers successfully with no data at all, so it is not asked there: a map of Brasília came out empty after
- * the worldwide servers were busy once and the Europe-only one had become the preferred server.
- */
-const COVERAGE: Record<string, [number, number, number, number]> = { overpassDresel: [27, -32, 82, 70] };
-const covers = (id: string, c: [number, number]) => {
-  const a = COVERAGE[id];
-  return !a || (c[0] >= a[0] && c[0] <= a[2] && c[1] >= a[1] && c[1] <= a[3]);
-};
+const OVERPASS = ['overpass', 'overpassFr', 'overpassCoffee'];
 let preferred = 0;
 /** Server busy (Overpass answers 429 when its slots are taken, 503/504 when overloaded) */
 const busy = (r: NetResponse) => r.status === 429 || (r.status !== undefined && r.status >= 500);
@@ -90,13 +82,12 @@ const busy = (r: NetResponse) => r.status === 429 || (r.status !== undefined && 
  */
 const failedQuery = (j: { remark?: string }) => typeof j.remark === 'string' && /error/i.test(j.remark);
 
-/** Ask the app for Overpass data around the centre c; throws net-pending until it is there */
-function fetchOsm(b: number[], body: string, c: [number, number]): OsmEl[] {
+/** Ask the app for Overpass data; throws net-pending until it is there */
+function fetchOsm(b: number[], body: string): OsmEl[] {
   const req = { path: '/interpreter', method: 'POST' as const, body: `data=${encodeURIComponent(overpass(b, body))}` };
   let last: 'serverBusy' | 'serverDown' = 'serverDown';
   for (let k = 0; k < OVERPASS.length; k++) {
     const i = (preferred + k) % OVERPASS.length;
-    if (!covers(OVERPASS[i], c)) continue;
     const r: NetResponse = host.fetch({ host: OVERPASS[i], ...req });
     // Not reachable (connection, name lookup, TLS, time-out) or busy: the next server
     if (r.error === 'net-failed' || (r.error === 'net-status' && busy(r))) {
@@ -294,7 +285,7 @@ definePlugin<P>({
     let els: OsmEl[] = [];
     let pending: unknown = null;
     try {
-      els = fetchOsm(b, BASE_QUERY, c);
+      els = fetchOsm(b, BASE_QUERY);
     } catch (e) {
       if ((e as Error).message !== 'net-pending') throw e;
       pending = e;
@@ -302,7 +293,7 @@ definePlugin<P>({
     const withBuildings = p.buildings && p.span <= BUILDINGS_MAX;
     if (withBuildings) {
       try {
-        els = els.concat(fetchOsm(b, BUILDING_QUERY, c));
+        els = els.concat(fetchOsm(b, BUILDING_QUERY));
       } catch (e) {
         if ((e as Error).message !== 'net-pending') throw e;
         pending = e;
