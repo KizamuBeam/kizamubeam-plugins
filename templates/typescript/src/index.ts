@@ -1,7 +1,7 @@
 // Template for a KizamuBeam generator plugin in TypeScript: a name tag with a hanging hole.
-// Copy this folder to plugins/<your-name>/, change the ids in plugin.json and build with
-//   npm run plugin:pack -- --build plugins/<your-name>
-// then check it with npm run plugin:check plugins/<your-name>.
+// Copy this folder to plugins/<your-name>/, change the ids in plugin.json and build with (see docs/plugin-development.md)
+//   npm run pack -- plugins/<your-name>
+// then check it from a KizamuBeam checkout with npm run plugin:check ../kizamubeam-plugins/plugins/<your-name>.
 import { definePlugin, circle, mm, roundedRect, type Issue } from '../../../sdk/ts';
 
 interface P {

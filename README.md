@@ -52,6 +52,8 @@ Optionally, a plugin can bring its own pictures: `"iconImage": "@icon.png"` (squ
 
 Set `"category"` on each plugin entry in `plugin.json` to place it into the matching Toolbox group and enable category filtering in the Extensions window: core groups (`mech`, `box`, `model3d`, `cad`, `join`, `arrange`, `text`, `image`, `laser`), built-in plugin groups (`decor`, `games`, `signs`, `measure`), or a custom lowercase id with localized `"category.label"` (and optional `"category.chip"`) inside `texts` and optional `"categoryIcon"`.
 
+**Writing a plugin?** Start with the [plugin developer guide](docs/plugin-development.md): workflow, manifest, host functions, testing, versioning and publishing. AI coding agents follow [AGENTS.md](AGENTS.md).
+
 For the full plugin API reference, see [docs/plugins.md](https://github.com/KizamuBeam/kizamubeam/blob/main/docs/plugins.md) in the main repository.
 
 ## License
