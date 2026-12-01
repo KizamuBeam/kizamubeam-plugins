@@ -71,28 +71,48 @@ const BUILDING_QUERY = 'way["building"];';
  * busy is skipped; the one that answered is asked first next time.
  */
 const OVERPASS = ['overpass', 'overpassCoffee', 'overpassDresel'];
+/**
+ * Servers that only hold part of the world, as [south, west, north, east] in degrees (generous). Outside it such a
+ * server answers successfully with no data at all, so it is not asked there: a map of Brasília came out empty after
+ * the worldwide servers were busy once and the Europe-only one had become the preferred server.
+ */
+const COVERAGE: Record<string, [number, number, number, number]> = { overpassDresel: [27, -32, 82, 70] };
+const covers = (id: string, c: [number, number]) => {
+  const a = COVERAGE[id];
+  return !a || (c[0] >= a[0] && c[0] <= a[2] && c[1] >= a[1] && c[1] <= a[3]);
+};
 let preferred = 0;
 /** Server busy (Overpass answers 429 when its slots are taken, 503/504 when overloaded) */
 const busy = (r: NetResponse) => r.status === 429 || (r.status !== undefined && r.status >= 500);
+/**
+ * Overpass reports a query that ran out of time or memory with status 200, a "remark" and the elements it had so far
+ * (often none): the answer is incomplete and another server is asked
+ */
+const failedQuery = (j: { remark?: string }) => typeof j.remark === 'string' && /error/i.test(j.remark);
 
-/** Ask the app for Overpass data; throws net-pending until it is there */
-function fetchOsm(b: number[], body: string): OsmEl[] {
+/** Ask the app for Overpass data around the centre c; throws net-pending until it is there */
+function fetchOsm(b: number[], body: string, c: [number, number]): OsmEl[] {
   const req = { path: '/interpreter', method: 'POST' as const, body: `data=${encodeURIComponent(overpass(b, body))}` };
-  let last: NetResponse | null = null;
+  let last: 'serverBusy' | 'serverDown' = 'serverDown';
   for (let k = 0; k < OVERPASS.length; k++) {
     const i = (preferred + k) % OVERPASS.length;
+    if (!covers(OVERPASS[i], c)) continue;
     const r: NetResponse = host.fetch({ host: OVERPASS[i], ...req });
     // Not reachable (connection, name lookup, TLS, time-out) or busy: the next server
     if (r.error === 'net-failed' || (r.error === 'net-status' && busy(r))) {
-      last = r;
+      if (r.error === 'net-status') last = 'serverBusy';
       continue;
     }
     if (r.error) throw new Error(r.error);
+    const j = JSON.parse(r.text ?? '{}') as { elements?: OsmEl[]; remark?: string };
+    if (failedQuery(j)) {
+      last = 'serverBusy';
+      continue;
+    }
     preferred = i;
-    const j = JSON.parse(r.text ?? '{}') as { elements?: OsmEl[] };
     return j.elements ?? [];
   }
-  throw new Error(last && last.error === 'net-status' ? 'serverBusy' : 'serverDown');
+  throw new Error(last);
 }
 
 /** Douglas–Peucker on flat [x0, y0, …] */
@@ -274,7 +294,7 @@ definePlugin<P>({
     let els: OsmEl[] = [];
     let pending: unknown = null;
     try {
-      els = fetchOsm(b, BASE_QUERY);
+      els = fetchOsm(b, BASE_QUERY, c);
     } catch (e) {
       if ((e as Error).message !== 'net-pending') throw e;
       pending = e;
@@ -282,7 +302,7 @@ definePlugin<P>({
     const withBuildings = p.buildings && p.span <= BUILDINGS_MAX;
     if (withBuildings) {
       try {
-        els = els.concat(fetchOsm(b, BUILDING_QUERY));
+        els = els.concat(fetchOsm(b, BUILDING_QUERY, c));
       } catch (e) {
         if ((e as Error).message !== 'net-pending') throw e;
         pending = e;
