@@ -68,11 +68,11 @@ const BUILDING_QUERY = 'way["building"];';
 /**
  * Overpass servers in the order they are tried (ids from the manifest): the main instance, then public worldwide
  * instances listed on the OSM wiki. A server that cannot be reached or is busy is skipped; the one that answered is
- * asked first next time. VK Maps comes second: it answered within seconds while overpass-api.de was at capacity (502)
- * and private.coffee ran into the time limit. A Europe-only instance (dresel.systems) used to be the last fallback;
+ * asked first next time. OpenStreetMap France comes second: it answered within a second while overpass-api.de was at
+ * capacity (502) and private.coffee and kumi.systems ran into the time limit. A Europe-only instance (dresel.systems) used to be the last fallback;
  * outside Europe it answers with an empty map, so it is no longer used.
  */
-const OVERPASS = ['overpass', 'overpassVk', 'overpassCoffee'];
+const OVERPASS = ['overpass', 'overpassFr', 'overpassCoffee'];
 let preferred = 0;
 /** Server busy (Overpass answers 429 when its slots are taken, 503/504 when overloaded) */
 const busy = (r: NetResponse) => r.status === 429 || (r.status !== undefined && r.status >= 500);

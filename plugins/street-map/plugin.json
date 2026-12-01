@@ -73,8 +73,8 @@
           "attribution": "© OpenStreetMap contributors"
         },
         {
-          "id": "overpassVk",
-          "base": "https://maps.mail.ru/osm/tools/overpass/api",
+          "id": "overpassFr",
+          "base": "https://overpass.openstreetmap.fr/api",
           "methods": [
             "POST"
           ],
@@ -82,7 +82,7 @@
             "json"
           ],
           "rate": 1,
-          "purpose": "net.overpassVk",
+          "purpose": "net.overpassFr",
           "attribution": "© OpenStreetMap contributors"
         },
         {
@@ -342,7 +342,7 @@
           "info.buildings": "Buildings",
           "net.nominatim": "Finds the place you search for (only when you press “Find place”)",
           "net.overpass": "Loads the roads, water and buildings around the place",
-          "net.overpassVk": "Second map server (VK Maps), used when the first one is busy or cannot be reached",
+          "net.overpassFr": "Second map server (OpenStreetMap France), used when the first one is busy or cannot be reached",
           "net.overpassCoffee": "Third map server (private.coffee), used when the others cannot be reached",
           "serverDown": "No map server could be reached (connection failed: no internet, a firewall, or the servers are down). Try again later."
         },
@@ -394,7 +394,7 @@
           "info.buildings": "Gebäude",
           "net.nominatim": "Findet den gesuchten Ort (nur bei „Ort suchen“)",
           "net.overpass": "Lädt Straßen, Wasser und Gebäude rund um den Ort",
-          "net.overpassVk": "Zweiter Kartenserver (VK Maps), wenn der erste ausgelastet oder nicht erreichbar ist",
+          "net.overpassFr": "Zweiter Kartenserver (OpenStreetMap Frankreich), wenn der erste ausgelastet oder nicht erreichbar ist",
           "net.overpassCoffee": "Dritter Kartenserver (private.coffee), wenn die anderen nicht erreichbar sind",
           "serverDown": "Kein Kartenserver war erreichbar (Verbindung fehlgeschlagen: kein Internet, eine Firewall oder die Server sind ausgefallen). Versuche es später noch einmal."
         },
@@ -446,7 +446,7 @@
           "info.buildings": "Edifici",
           "net.nominatim": "Trova il luogo cercato (solo con «Cerca luogo»)",
           "net.overpass": "Carica strade, acqua ed edifici intorno al luogo",
-          "net.overpassVk": "Secondo server delle mappe (VK Maps), se il primo è occupato o non raggiungibile",
+          "net.overpassFr": "Secondo server delle mappe (OpenStreetMap Francia), se il primo è occupato o non raggiungibile",
           "net.overpassCoffee": "Terzo server delle mappe (private.coffee), se gli altri non sono raggiungibili",
           "serverDown": "Nessun server delle mappe raggiungibile (connessione non riuscita: niente internet, un firewall o server non attivi). Riprova più tardi."
         },
@@ -498,7 +498,7 @@
           "info.buildings": "Edificios",
           "net.nominatim": "Encuentra el lugar que buscas (solo al pulsar «Buscar lugar»)",
           "net.overpass": "Carga las calles, el agua y los edificios alrededor del lugar",
-          "net.overpassVk": "Segundo servidor de mapas (VK Maps), si el primero está ocupado o no responde",
+          "net.overpassFr": "Segundo servidor de mapas (OpenStreetMap Francia), si el primero está ocupado o no responde",
           "net.overpassCoffee": "Tercer servidor de mapas (private.coffee), si los otros no responden",
           "serverDown": "No se pudo conectar con ningún servidor de mapas (sin internet, un cortafuegos o servidores caídos). Inténtalo más tarde."
         },
@@ -550,7 +550,7 @@
           "info.buildings": "Bâtiments",
           "net.nominatim": "Trouve le lieu recherché (seulement avec « Chercher le lieu »)",
           "net.overpass": "Charge les rues, l'eau et les bâtiments autour du lieu",
-          "net.overpassVk": "Deuxième serveur de cartes (VK Maps), si le premier est occupé ou injoignable",
+          "net.overpassFr": "Deuxième serveur de cartes (OpenStreetMap France), si le premier est occupé ou injoignable",
           "net.overpassCoffee": "Troisième serveur de cartes (private.coffee), si les autres sont injoignables",
           "serverDown": "Aucun serveur de cartes joignable (pas d'internet, un pare-feu ou serveurs en panne). Réessayez plus tard."
         },
@@ -602,7 +602,7 @@
           "info.buildings": "Prédios",
           "net.nominatim": "Encontra o lugar buscado (só ao clicar em “Buscar lugar”)",
           "net.overpass": "Carrega as ruas, a água e os prédios ao redor do lugar",
-          "net.overpassVk": "Segundo servidor de mapas (VK Maps), se o primeiro estiver ocupado ou não responder",
+          "net.overpassFr": "Segundo servidor de mapas (OpenStreetMap França), se o primeiro estiver ocupado ou não responder",
           "net.overpassCoffee": "Terceiro servidor de mapas (private.coffee), se os outros não responderem",
           "serverDown": "Nenhum servidor de mapas respondeu (sem internet, um firewall ou servidores fora do ar). Tente mais tarde."
         }
