@@ -339,6 +339,10 @@ export interface Host {
    */
   context(what: 'material'): MaterialContext | null;
   context(what: 'workArea'): WorkArea | null;
+  /** The electricity tariff of the settings (generators and analyzers) */
+  context(what: 'electricity'): ElectricityContext | null;
+  /** Analyzers only: the job estimate of the analysed objects; null when nothing would be lasered */
+  context(what: 'estimate'): EstimateContext | null;
   /**
    * The app's wood joints (#398). panel: the outline of a box panel (width × height, centred, y down) with finger
    * joints on its edges top, right, bottom, left (A starts with a finger, B with a gap, flat = none), like the box
@@ -453,6 +457,28 @@ export interface WorkArea {
   width: number;
   height: number;
 }
+/** host.context("electricity"): price per kWh from the settings (null when not set) and its currency */
+export interface ElectricityContext {
+  tariff: number | null;
+  currency: string;
+}
+/** host.context("estimate") for an analyzer: the job estimate of the analysed objects as the Preview computes it */
+export interface EstimateContext {
+  /** Total, laser on, laser-off moves, engraving and cutting time in seconds */
+  seconds: number;
+  laserSeconds: number;
+  travelSeconds: number;
+  engraveSeconds: number;
+  cutSeconds: number;
+  /** Laser path and travel in mm */
+  cutLength: number;
+  rapidLength: number;
+  /** Extent of the laser paths in machine coordinates (mm), or null */
+  bounds: { x0: number; y0: number; x1: number; y1: number } | null;
+  layers: { layer: number; name: string; seconds: number }[];
+  /** Energy of the whole job (settings → energy), its cost with the tariff; null when not configured */
+  energy: { kWh: number | null; cost: number | null; currency: string };
+}
 /** Answer of host.fetch: text for json, xml and text, base64 data for png and mvt, or an error code */
 export interface NetResponse {
   status: number;
@@ -522,6 +548,59 @@ export function definePathTool<P extends Params = Params>(tool: PathTool<P>) {
 /** Register an image filter's functions with the app */
 export function defineImageFilter<P extends Params = Params>(filter: ImageFilter<P>) {
   (globalThis as unknown as { plugin: ImageFilter<P> }).plugin = filter;
+}
+/** An object an analyzer gets (page coordinates in mm, y down) */
+export interface AnalyzeObject {
+  id: string;
+  kind: 'path' | 'text' | 'image' | 'gen';
+  layer: number;
+  /** Page index, only in the scope "document" */
+  page?: number;
+  bounds: { x0: number; y0: number; x1: number; y1: number };
+  /** Paths in mm (texts as outlines); not for images */
+  subs?: SubPath[];
+  /** Images: placed size, pixels of the original, dpi along x, share of dark pixels (gray < 128) and mean gray
+   * (transparent counts as white); gray pixels only with "imagePixels": true in the manifest */
+  image?: { widthMm: number; heightMm: number; pxW: number; pxH: number; dpi: number; darkShare: number; meanGray: number; gray?: Gray };
+}
+/** A layer the analysed objects lie on, with its settings (speed mm/min, power %, interval mm or null) */
+export interface AnalyzeLayer {
+  index: number;
+  name: string;
+  output: boolean;
+  mode: string;
+  layerType: 'cut' | 'engrave' | 'mark';
+  speed: number;
+  power: number;
+  minPower: number;
+  passes: number;
+  interval: number | null;
+  air: boolean;
+  material: { name: string | null; thickness: number | null; kerf: number | null } | null;
+}
+/** Input of an analyzer's apply() */
+export interface AnalyzeInput<P extends Params = Params> {
+  params: P;
+  scope: 'selection' | 'page' | 'document';
+  objects: AnalyzeObject[];
+  layers: AnalyzeLayer[];
+}
+/** Answer of an analyzer: info rows, an optional table (≤ 12 columns, ≤ 1000 rows) and objects to highlight */
+export interface AnalyzeResult {
+  issues?: Issue[];
+  info?: [Text, Text][];
+  table?: { columns: Text[]; rows: (Text | number)[][] };
+  marks?: { id: string; level: 'error' | 'warn' | 'info' }[];
+}
+/** An analyzer ("type": "analyzer"): parameters and the analysed objects → a report; it changes nothing */
+export interface Analyzer<P extends Params = Params> {
+  apply(input: AnalyzeInput<P>): AnalyzeResult;
+  open?(p: P): null;
+  close?(): null;
+}
+/** Register an analyzer's functions with the app */
+export function defineAnalyzer<P extends Params = Params>(analyzer: Analyzer<P>) {
+  (globalThis as unknown as { plugin: Analyzer<P> }).plugin = analyzer;
 }
 /** Bytes as base64 (for Gray.data) */
 export function base64(b: Uint8Array): string {

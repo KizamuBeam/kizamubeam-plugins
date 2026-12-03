@@ -58,7 +58,7 @@ Rust plugins need `rustup target add wasm32-unknown-unknown`.
 
 **Manifest**
 - Pack: `"format": "kizamubeam-pack"`, `"formatVersion": 2`, semver `version`. Pack `id` is reverse-domain with at least one dot. Official plugins in this repository use `org.kizamubeam.<slug>`; outside contributors use their own namespace (for example `io.github.<user>.<slug>`). The plugin entry's `id` normally equals the pack id.
-- `api: 1`. `type` is `generator`, `pathtool` or `imagefilter`; generators also need `kind` (`part` = exactly one part, `assembly` = any number).
+- `api: 1`. `type` is `generator`, `pathtool`, `imagefilter` or `analyzer` (read-only report, app 2.9.18+: set `minApp`); generators also need `kind` (`part` = exactly one part, `assembly` = any number).
 - Every key in `texts` matches `^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,80}$`. Enum option values become text keys `<param>.<option>`, so options like `"3/4"` or `"a b"` are refused. Use `["value", "text key"]` pairs when the value cannot be a key.
 - `texts.en` is required and must cover `name`, every parameter label, every issue and info code the plugin can emit, and `part.<key>` for assembly parts. Add `de` too; `it` is welcome. Plugins never build user-facing sentences in code: they return codes with `values`.
 - List every host function the code calls under `"host"`; a missing one fails at runtime with `host-not-allowed`. `progress` needs no entry. `context` is declared under `"context"`, not `"host"`.

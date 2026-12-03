@@ -286,6 +286,150 @@ pub fn base64(b: &[u8]) -> String {
     out
 }
 
+/// Input of an analyzer's `apply` (`"type": "analyzer"`); read it with `serde_json::from_value(input.clone())`
+#[derive(Clone, Debug, serde::Deserialize)]
+pub struct AnalyzeInput {
+    /// "selection", "page" or "document"
+    pub scope: String,
+    pub objects: Vec<AnalyzeObject>,
+    pub layers: Vec<AnalyzeLayer>,
+}
+
+/// Box in mm (page coordinates, y down)
+#[derive(Clone, Copy, Debug, serde::Deserialize, Serialize)]
+pub struct Bounds {
+    pub x0: f64,
+    pub y0: f64,
+    pub x1: f64,
+    pub y1: f64,
+}
+
+/// An analysed object: `kind` is "path", "text", "image" or "gen"; `subs` as JSON paths (not for images)
+#[derive(Clone, Debug, serde::Deserialize)]
+pub struct AnalyzeObject {
+    pub id: String,
+    pub kind: String,
+    pub layer: u32,
+    /// Page index, only in the scope "document"
+    #[serde(default)]
+    pub page: Option<u32>,
+    pub bounds: Bounds,
+    #[serde(default)]
+    pub subs: Option<Value>,
+    #[serde(default)]
+    pub image: Option<AnalyzeImage>,
+}
+
+/// Image metadata; `gray` (`{ width, height, data }`, see [`pixels`]) only with `"imagePixels": true`
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnalyzeImage {
+    pub width_mm: f64,
+    pub height_mm: f64,
+    #[serde(rename = "pxW")]
+    pub px_w: u32,
+    #[serde(rename = "pxH")]
+    pub px_h: u32,
+    pub dpi: f64,
+    pub dark_share: f64,
+    pub mean_gray: f64,
+    #[serde(default)]
+    pub gray: Option<Value>,
+}
+
+/// A layer of the analysed objects with its settings (speed mm/min, power %, interval mm)
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnalyzeLayer {
+    pub index: u32,
+    pub name: String,
+    pub output: bool,
+    pub mode: String,
+    /// "cut", "engrave" or "mark"
+    pub layer_type: String,
+    pub speed: f64,
+    pub power: f64,
+    pub min_power: f64,
+    pub passes: u32,
+    pub interval: Option<f64>,
+    pub air: bool,
+    pub material: Option<LayerMaterial>,
+}
+
+/// Material of a layer from the material library (each value may be unknown)
+#[derive(Clone, Debug, serde::Deserialize)]
+pub struct LayerMaterial {
+    pub name: Option<String>,
+    pub thickness: Option<f64>,
+    pub kerf: Option<f64>,
+}
+
+/// `host("context", &json!("estimate"))` for an analyzer: the job estimate of the analysed objects (`null` when
+/// nothing would be lasered); seconds and mm
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EstimateContext {
+    pub seconds: f64,
+    pub laser_seconds: f64,
+    pub travel_seconds: f64,
+    pub engrave_seconds: f64,
+    pub cut_seconds: f64,
+    pub cut_length: f64,
+    pub rapid_length: f64,
+    pub bounds: Option<Bounds>,
+    pub layers: Vec<EstimateLayer>,
+    pub energy: EstimateEnergy,
+}
+
+#[derive(Clone, Debug, serde::Deserialize)]
+pub struct EstimateLayer {
+    pub layer: u32,
+    pub name: String,
+    pub seconds: f64,
+}
+
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EstimateEnergy {
+    pub k_wh: Option<f64>,
+    pub cost: Option<f64>,
+    pub currency: String,
+}
+
+/// `host("context", &json!("electricity"))`: tariff per kWh from the settings (None when not set)
+#[derive(Clone, Debug, serde::Deserialize)]
+pub struct ElectricityContext {
+    pub tariff: Option<f64>,
+    pub currency: String,
+}
+
+/// Answer of an analyzer: info rows `[label, value]` and a table whose cells are texts or numbers (JSON values),
+/// marks `{ "id", "level": "error" | "warn" | "info" }`; serialise it with `serde_json::to_value`
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct AnalyzeResult {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub issues: Vec<Issue>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub info: Vec<(Value, Value)>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub table: Option<AnalyzeTable>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub marks: Vec<AnalyzeMark>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct AnalyzeTable {
+    pub columns: Vec<Value>,
+    pub rows: Vec<Vec<Value>>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct AnalyzeMark {
+    pub id: String,
+    /// "error", "warn" or "info"
+    pub level: String,
+}
+
 /// A plugin: a generator (`validate` runs first; `generate` only when it reported no error), or a path tool or
 /// image filter (`apply`; "type" in plugin.json)
 pub trait Plugin {
@@ -301,7 +445,8 @@ pub trait Plugin {
     /// as paths in mm, texts as outlines) or `{ "image": { "width", "height", "data" } }` (grayscale, one byte per
     /// pixel, see [`pixels`]). Answer `json!({ "objects": [{ "from": id, "subs": [ … ] }], "info": [ … ] })` or
     /// `json!({ "image": { "width", "height", "data": base64(&bytes) } })`, with optional `"issues"`. `None` (the
-    /// default) means the plugin is no tool.
+    /// default) means the plugin is no tool. An analyzer gets `{ "params", "scope", "objects", "layers" }` (see
+    /// [`AnalyzeInput`]) and answers an [`AnalyzeResult`] as JSON.
     fn apply(_input: &Value, _p: &Self::Params) -> Option<Value> {
         None
     }

@@ -45,6 +45,7 @@ Because all state lives in the parameters, saving, undo, project formulas, reope
 | `generator` | Parameters → new parts (one part with `"kind": "part"`, any number with `"kind": "assembly"`) | `generate` |
 | `pathtool` | Parameters + selected shapes → shapes that replace them | `apply` |
 | `imagefilter` | Parameters + selected image (grayscale) → new image | `apply` |
+| `analyzer` | Parameters + selected objects, page or document (paths, images, layer settings, job estimate) → info, table, marks; changes nothing | `apply` |
 
 Most plugins are generators. Path tools and image filters are covered in [section 9](#9-other-plugin-types-path-tools-and-image-filters).
 
@@ -383,6 +384,8 @@ The reference describes every version in detail: [Dialog](https://github.com/Kiz
 ## 9. Other plugin types: path tools and image filters
 
 A **path tool** (`"type": "pathtool"`) gets the user's selected shapes as paths and returns shapes that replace them, for example adding stencil bridges. An **image filter** (`"type": "imagefilter"`) gets the selected image as grayscale bytes and returns a new image. Both have `params`, `texts`, `icon`, `host` and a version 1 dialog; they have one function, `apply`, with up to 30 s.
+
+An **analyzer** (`"type": "analyzer"`, KizamuBeam 2.9.18 and newer, so set `minApp`) reads objects and reports info rows, issues, an optional table and objects to highlight; the dialog offers Copy and Save as CSV instead of Apply. The manifest adds `accepts` (`paths`, `images`), `imagePixels` and `scopes` (`selection`, `page`, `document`), and may declare the contexts `estimate` and `electricity`. Use `defineAnalyzer` and the `Analyze*` types from the SDK; the full contract is in the app's `docs/plugins.md` ("Analyzers"). Examples: `plugins/parts-list`, `plugins/material-usage`, `plugins/engraving-check`, `plugins/shop-rules`.
 
 In TypeScript use `definePathTool({ apply })` or `defineImageFilter({ apply })` (both may also have `open` and `close`); problems go into the `issues` of the `apply` answer. In Rust implement `Plugin::apply`. `npm run create` can scaffold a path tool (`--type pathtool`). Details: [Path tools and image filters](https://github.com/KizamuBeam/kizamubeam/blob/main/docs/plugins.md#path-tools-and-image-filters-205-stage-3); example: `plugins/stencil-bridges`.
 
