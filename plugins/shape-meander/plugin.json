@@ -3,7 +3,7 @@
   "formatVersion": 2,
   "id": "org.kizamubeam.shape-meander",
   "version": "0.1.0",
-  "minApp": "2.9.30",
+  "minApp": "2.9.29",
   "name": {
     "en": "Shape meander",
     "de": "Formen-Mäander",
