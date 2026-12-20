@@ -10,6 +10,7 @@ Read in this order, and do not re-derive what they already say:
 
 1. This file.
 2. [docs/plugin-development.md](docs/plugin-development.md): workflow, manifest walkthrough, testing, versioning, publishing.
+   For driver plugins (`"type": "driver"`) also [docs/driver-development.md](docs/driver-development.md) and the contract in the main repository's [`docs/driver-plugins.md`](https://github.com/KizamuBeam/kizamubeam/blob/main/docs/driver-plugins.md).
 3. The API reference in the main repository: [`docs/plugins.md`](https://github.com/KizamuBeam/kizamubeam/blob/main/docs/plugins.md) (manifest fields, dialog schema versions, calls, host functions, limits, error codes) and [`docs/packs.md`](https://github.com/KizamuBeam/kizamubeam/blob/main/docs/packs.md) (pack format).
 4. The app's checks, which decide whether a pack loads: `src/plugins/manifest.ts`, `src/plugins/contract.ts` and `src/packs.ts` in [KizamuBeam/kizamubeam](https://github.com/KizamuBeam/kizamubeam).
 5. The SDKs here (`sdk/ts/index.ts`, `sdk/rust/src/lib.rs`) and a similar existing plugin in `plugins/`.

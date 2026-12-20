@@ -36,7 +36,7 @@ This repository hosts plugins for [KizamuBeam](https://github.com/KizamuBeam/kiz
 1. Copy a starter template into `plugins/`:
    - **TypeScript:** `cp -r templates/typescript plugins/my-plugin`
    - **Rust (WASM):** `cp -r templates/rust plugins/my-plugin`
-   - **Driver for a laser controller:** `templates/driver-typescript` or `templates/driver-rust`
+   - **Driver for a laser controller:** `templates/driver-typescript` or `templates/driver-rust`, see the [driver plugin guide](docs/driver-development.md)
 2. Update `plugins/my-plugin/plugin.json` with a unique `id`, `name`, `version`, and `author`.
 3. Build a `.kzp` extension pack from your plugin:
    ```bash
