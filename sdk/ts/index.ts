@@ -685,3 +685,152 @@ export function random(seed: number): () => number {
 }
 
 export { strokeText, textWidth, hasGlyph, type TextOptions } from './font';
+
+/**
+ * What a fill pattern gets (#639): the areas of one fill operation as islands (an outline and its holes, each a
+ * closed polygon [x0, y0, x1, y1, …] in mm, holes by even-odd), the line interval in mm and a seed for random
+ * patterns. The same input must give the same paths.
+ */
+export interface FillInput<P extends Params = Params> {
+  params: P;
+  areas: number[][][];
+  interval: number;
+  seed: number;
+}
+/** A laser path: points [x0, y0, x1, y1, …] in mm, optional power weight 0 … 1 per point (1 = full power) */
+export interface FillPath {
+  pts: number[];
+  w?: number[];
+}
+/** Paths may run over the edge of the areas: the app clips them to the areas and orders them */
+export interface FillResult {
+  paths?: FillPath[];
+  issues?: Issue[];
+  info?: [Text, Text][];
+}
+export interface Fill<P extends Params = Params> {
+  apply(input: FillInput<P>): FillResult;
+}
+/** Register a fill pattern's functions with the app */
+export function defineFill<P extends Params = Params>(fill: Fill<P>) {
+  (globalThis as unknown as { plugin: Fill<P> }).plugin = fill;
+}
+
+// ---------- Driver plugins (#616) ----------
+// A driver runs in the machine link, not in the editor: it translates commands and jobs into the controller's
+// bytes. Bytes are lower-case hex strings (see hex() and fromHex()). The app keeps the port, the stop, the
+// work-area check and the laser lock; see docs/driver-plugins.md.
+
+/** How the controller is reached on this connection; "file" when the app saves the job instead */
+export type DriverTransport = 'serial' | 'tcp' | 'udp' | 'file';
+
+/** Device settings the app passes to every call */
+export interface DriverDevice {
+  name: string;
+  bedW: number;
+  bedH: number;
+  baud: number;
+  transport: DriverTransport;
+  /** Values of the manifest's driver.settings, by key (defaults where the user set nothing) */
+  settings: Record<string, ParamValue>;
+}
+
+/** One write and how to read its reply */
+export interface DriverStep {
+  send: string;
+  /** Read up to this many bytes after writing (0: no reply) */
+  replyBytes?: number;
+  /** Wait at most this long for the reply (default 500, at most 10000) */
+  replyMs?: number;
+}
+
+/** Stop and acknowledgement bytes for this connection, only in the answer to connect */
+export interface DriverSession {
+  stop?: string;
+  /** null: no acknowledgement on this connection */
+  ack?: string | null;
+  nak?: string | null;
+}
+
+export type DriverCommand =
+  | { cmd: 'connect'; device: DriverDevice }
+  | { cmd: 'status' }
+  | { cmd: 'jog'; dx: number; dy: number; feed: number }
+  | { cmd: 'move'; x: number; y: number; feed: number }
+  | { cmd: 'home' }
+  | { cmd: 'pause' }
+  | { cmd: 'resume' };
+
+/** Answer to a command: one write, several (steps), or null when the driver doesn't support it */
+export type DriverEncoded = ((DriverStep | { steps: DriverStep[] }) & { session?: DriverSession }) | null;
+
+/** A reply to decode: rx all bytes read, rxs the bytes of each step */
+export interface DriverReply {
+  cmd: DriverCommand['cmd'];
+  rx: string;
+  rxs: string[];
+}
+
+export interface DriverStatus {
+  state?: 'Idle' | 'Run' | 'Hold' | 'Alarm' | 'Home';
+  /** Head position in mm, work area (front left = 0,0) */
+  pos?: [number, number];
+  /** Shown in the console */
+  message?: string;
+  /** false in the answer to connect refuses the connection */
+  ok?: boolean;
+}
+
+export interface DriverJobLayer {
+  index: number;
+  name: string;
+  /** #rrggbb */
+  color: string;
+  /** mm/min */
+  speed: number;
+  /** 0 … 1 */
+  power: number;
+  minPower: number;
+  passes: number;
+  air: boolean;
+}
+
+/** A laser job: one entry per move; x, y in mm (front left = 0,0), s 0 … 1, f mm/min (0 = rapid) */
+export interface DriverJob {
+  api: 1;
+  name: string;
+  moves: { x: number[]; y: number[]; s: number[]; f: number[]; layer: number[]; z: number[]; dwell: number[]; dwellS: number[] };
+  layers: DriverJobLayer[];
+  bed: { w: number; h: number };
+  start: { x: number; y: number };
+  startFrom: 'absolute' | 'user' | 'current';
+  returnHome: boolean;
+  device: DriverDevice;
+}
+
+export interface Driver {
+  encodeCommand(c: DriverCommand): DriverEncoded;
+  decode?(r: DriverReply): DriverStatus | null;
+  /** The whole job as one byte string, or as packets the app writes one by one (each acknowledged) */
+  encodeJob?(job: DriverJob): { data: string } | { packets: string[] };
+}
+
+/** Register a driver's functions with the app */
+export function defineDriver(driver: Driver) {
+  (globalThis as unknown as { plugin: Driver }).plugin = driver;
+}
+
+const HEX2 = Array.from({ length: 256 }, (_, i) => (i < 16 ? '0' : '') + i.toString(16));
+/** Bytes as lower-case hex */
+export function hex(b: ArrayLike<number>): string {
+  const parts = new Array<string>(b.length);
+  for (let i = 0; i < b.length; i++) parts[i] = HEX2[b[i] & 0xff];
+  return parts.join('');
+}
+
+/** Hex (as the app sends replies) as bytes */
+export function fromHex(s: string): Uint8Array {
+  const out = new Uint8Array(s.length >> 1);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(s.substr(i * 2, 2), 16);
+  return out;
+}

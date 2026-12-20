@@ -1,0 +1,35 @@
+{
+  "format": "kizamubeam-pack",
+  "formatVersion": 2,
+  "id": "com.example.text-driver",
+  "version": "1.0.0",
+  "name": { "en": "Text protocol driver (template)", "de": "Textprotokoll-Treiber (Vorlage)" },
+  "description": { "en": "Template for a driver plugin in TypeScript: a made-up controller with a text protocol." },
+  "author": "Your name",
+  "build": [{ "esbuild": "src/index.ts", "out": "dist/driver.js" }],
+  "plugins": [
+    {
+      "id": "com.example.text-driver",
+      "type": "driver",
+      "api": 1,
+      "version": 1,
+      "runtime": "js",
+      "code": "@dist/driver.js",
+      "params": [],
+      "driver": {
+        "api": 1,
+        "transport": { "kinds": ["serial", "tcp"], "baud": 115200, "port": 2323 },
+        "framing": { "chunkBytes": 512 },
+        "pollMs": 250,
+        "stopSequence": "53544f500a",
+        "capabilities": ["status", "jog", "move", "home", "pause", "job"],
+        "file": { "ext": "txt", "label": "Text job" },
+        "settings": [{ "key": "flipY", "type": "bool", "def": false }]
+      },
+      "texts": {
+        "en": { "name": "Text protocol (template)", "flipY": "Y axis points to the front" },
+        "de": { "name": "Textprotokoll (Vorlage)", "flipY": "Y-Achse zeigt nach vorn" }
+      }
+    }
+  ]
+}

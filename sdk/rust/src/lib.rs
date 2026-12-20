@@ -16,6 +16,7 @@
 //! export_plugin!(Plate);
 //! ```
 pub mod abi;
+pub mod driver;
 pub mod geom;
 
 use serde::Serialize;

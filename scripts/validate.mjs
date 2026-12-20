@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Validates all plugin folders under plugins/ (and checks templates/typescript) by building them with plugin-pack.mjs.
+// Validates all plugin folders under plugins/ (and the templates typescript, driver-typescript and driver-rust) by
+// building them with plugin-pack.mjs.
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,10 +35,10 @@ function checkDir(dir, cleanupDist = false) {
   if (cleanupDist) rmSync(join(dir, 'dist'), { recursive: true, force: true });
 }
 
-// Verify the TypeScript starter template compiles cleanly
-const tsTemplate = join(root, 'templates', 'typescript');
-if (existsSync(join(tsTemplate, 'plugin.json'))) {
-  checkDir(tsTemplate, true);
+// Verify the starter templates build cleanly: the TypeScript generator and both driver templates
+for (const name of ['typescript', 'driver-typescript', 'driver-rust']) {
+  const dir = join(root, 'templates', name);
+  if (existsSync(join(dir, 'plugin.json'))) checkDir(dir, true);
 }
 
 // Build and validate every plugin in plugins/
@@ -55,4 +56,4 @@ if (existsSync(pluginsDir)) {
   }
 }
 
-console.log(`Validated ${count} plugin(s) + starter template.`);
+console.log(`Validated ${count} plugin(s) + starter templates.`);
