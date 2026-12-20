@@ -36,6 +36,7 @@ Dieses Repository enthält Plugins für [KizamuBeam](https://github.com/KizamuBe
 1. Eine Vorlage nach `plugins/` kopieren:
    - **TypeScript:** `cp -r templates/typescript plugins/mein-plugin`
    - **Rust (WASM):** `cp -r templates/rust plugins/mein-plugin`
+   - **Treiber für eine Lasersteuerung:** `templates/driver-typescript` oder `templates/driver-rust`
 2. In `plugins/mein-plugin/plugin.json` eine eindeutige `id`, `name`, `version` und `author` eintragen.
 3. Ein `.kzp`-Erweiterungspaket bauen:
    ```bash

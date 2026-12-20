@@ -31,6 +31,7 @@ A plugin is pure computation. It runs in its own Web Worker, either as JavaScrip
 | `plugins/<slug>/README.md` | Optional, for plugins with formats or workflows users must know |
 | `sdk/ts/`, `sdk/rust/` | SDK copies; the main repository's `plugins/sdk/` is the master |
 | `templates/typescript/`, `templates/rust/` | Starter templates (checked by `npm test`) |
+| `templates/driver-typescript/`, `templates/driver-rust/` | Driver plugin templates (#616, checked by `npm test`) |
 | `scripts/` | `create-plugin.mjs`, `plugin-pack.mjs`, `validate.mjs`, `build-catalog.mjs` |
 | `.github/workflows/pages.yml` | On push to `main`: builds every plugin and publishes the signed catalogue |
 
