@@ -2,12 +2,14 @@
   "format": "kizamubeam-pack",
   "formatVersion": 2,
   "id": "org.kizamubeam.hole-plate",
-  "version": "1.0.0",
-  "name": { "en": "Hole plate (example plugin)", "de": "Lochplatte (Beispiel-Plugin)", "it": "Piastra forata (plugin di esempio)" },
+  "version": "1.0.1",
+  "minApp": "2.9.33",
+  "name": { "en": "Hole plate (example plugin)", "de": "Lochplatte (Beispiel-Plugin)", "it": "Piastra forata (plugin di esempio)", "zh-Hans": "孔板（示例插件）" },
   "description": {
     "en": "Example of a generator plugin in Rust/WebAssembly: a plate with a square or hexagonal pattern of holes.",
     "de": "Beispiel für ein Generator-Plugin in Rust/WebAssembly: eine Platte mit quadratischem oder sechseckigem Lochmuster.",
-    "it": "Esempio di plugin generatore in Rust/WebAssembly: una piastra con uno schema di fori quadrato o esagonale."
+    "it": "Esempio di plugin generatore in Rust/WebAssembly: una piastra con uno schema di fori quadrato o esagonale.",
+    "zh-Hans": "Rust/WebAssembly 生成器插件示例：带方形或六边形孔阵列的板。"
   },
   "author": "KizamuBeam",
   "homepage": "https://github.com/KizamuBeam/kizamubeam/tree/main/plugins/hole-plate",
@@ -71,6 +73,32 @@
           "holes-touch": "I fori si toccano: scegli una dimensione minore del passo.", "corner-too-large": "Il raggio degli angoli è maggiore di metà piastra.",
           "no-holes": "Nessun foro entra nel margine.", "too-many-holes": "Troppi fori ({n}): aumenta il passo.",
           "holes": "Fori", "open-area": "Superficie aperta"
+        },
+        "zh-Hans": {
+          "name": "孔板",
+          "desc": "带圆孔或六边形孔阵列的板，例如用于扬声器网罩或通风。",
+          "keys": "穿孔 通风 网罩 孔 图案 perforated vent grille holes pattern voronoi",
+          "label": "孔板 {width} × {height}",
+          "width": "宽度",
+          "height": "高度",
+          "holeDia": "孔尺寸",
+          "holeDia.title": "圆孔的直径，或六边形孔的对角宽度",
+          "pitch": "孔距",
+          "pitch.title": "相邻孔中心之间的距离",
+          "pattern": "图案",
+          "pattern.hex": "六边形",
+          "pattern.square": "正方形",
+          "holeShape": "孔形状",
+          "holeShape.circle": "圆形",
+          "holeShape.hex": "六边形",
+          "margin": "边距",
+          "corner": "圆角半径",
+          "holes-touch": "孔相互接触：请让孔尺寸小于孔距。",
+          "corner-too-large": "圆角半径大于板的一半。",
+          "no-holes": "边距以内放不下任何孔。",
+          "too-many-holes": "孔太多（{n} 个）：请加大孔距。",
+          "holes": "孔",
+          "open-area": "开孔率"
         }
       }
     }

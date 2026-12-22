@@ -1,5 +1,5 @@
 // Comprehensive Node test suite for plugins/labyrinth (org.kizamubeam.labyrinth).
-// Verifies manifest & 5-language i18n completeness, all 5 parametric maze algorithms, braid loops,
+// Verifies manifest & 6-language i18n completeness, all 5 parametric maze algorithms, braid loops,
 // auto-diameter endpoints, box-composer-advanced style wall editing, Draw/Carve sketching,
 // right-column fields, preview highlights, exact laser-cut geometry (zero self-intersections & correct winding),
 // floating wall islands + base glue guides, corner holes, multi-page cover separation, top frame,
@@ -138,11 +138,11 @@ function applyPatch(p, res) {
 }
 
 // ============================================================
-// 1. Manifest & 5-language i18n completeness
+// 1. Manifest & 6-language i18n completeness
 // ============================================================
 
-test('manifest has complete 5-language translations with zero missing or extra keys', () => {
-  const langs = ['en', 'de', 'es', 'it', 'pt-BR'];
+test('manifest has complete 6-language translations with zero missing or extra keys', () => {
+  const langs = ['en', 'de', 'es', 'it', 'pt-BR', 'zh-Hans'];
   assert.deepEqual(Object.keys(spec.texts).sort(), [...langs].sort());
   const enKeys = Object.keys(spec.texts.en).sort();
   for (const lang of langs) {

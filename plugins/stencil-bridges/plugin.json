@@ -2,20 +2,23 @@
   "format": "kizamubeam-pack",
   "formatVersion": 2,
   "id": "org.kizamubeam.stencil-bridges",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "minApp": "2.9.33",
   "name": {
     "en": "Stencil bridges",
     "de": "Schablonenstege",
     "it": "Ponti per stencil",
     "es": "Puentes para plantillas",
-    "pt-BR": "Pontes para estêncil"
+    "pt-BR": "Pontes para estêncil",
+    "zh-Hans": "镂空桥接"
   },
   "description": {
     "en": "Bridges for the inner parts of letters and shapes, so they do not fall out of a stencil.",
     "de": "Stege für die Innenteile von Buchstaben und Formen, damit sie nicht aus der Schablone fallen.",
     "it": "Ponti per le parti interne di lettere e forme, così non cadono dallo stencil.",
     "es": "Puentes para las partes interiores de letras y formas, para que no se caigan de la plantilla.",
-    "pt-BR": "Pontes para as partes internas de letras e formas, para que não caiam do estêncil."
+    "pt-BR": "Pontes para as partes internas de letras e formas, para que não caiam do estêncil.",
+    "zh-Hans": "为字母和形状的内部部分加桥接，使它们不会从镂空模板中掉出来。"
   },
   "author": "KizamuBeam",
   "homepage": "https://github.com/KizamuBeam/kizamubeam/tree/main/plugins/stencil-bridges",
@@ -258,6 +261,34 @@
           "failed": "{n} ilhas não encontraram lugar para uma ponte.",
           "info.islands": "Ilhas",
           "info.bridges": "Pontes"
+        },
+        "zh-Hans": {
+          "name": "镂空桥接",
+          "desc": "为字母和形状的内部部分加桥接，使它们不会从镂空模板中掉出来。",
+          "keys": "镂空 桥接 字怀 字母 文字 孤岛 模板 stencil bridge counter letters text island template",
+          "width": "桥接宽度",
+          "width.title": "每个桥接的宽度。约为材料厚度的 1.5 倍时固定效果好。",
+          "count": "每个孤岛的桥接数",
+          "count.1": "1",
+          "count.2": "2（相对）",
+          "count.auto": "按尺寸自动",
+          "autoSize": "两个桥接起始尺寸",
+          "autoSize.title": "长度或宽度至少为此值的孤岛会有两个桥接。",
+          "direction": "方向",
+          "direction.vertical": "竖直",
+          "direction.horizontal": "水平",
+          "direction.shortest": "最短连接",
+          "nested": "嵌套孤岛也加桥接",
+          "nested.title": "孤岛内的孤岛（环中环）会以链式连接到外层孤岛。",
+          "minArea": "最小孤岛",
+          "minArea.title": "忽略更小的内部部分（mm²）。",
+          "no-closed": "请选择闭合形状或文本。",
+          "no-islands": "不会有东西掉出来：所选内容没有内部部分。",
+          "nested-left": "{n} 个嵌套孤岛仍没有桥接。",
+          "narrow": "{n} 个桥接比其孤岛还宽。",
+          "failed": "{n} 个孤岛找不到放置桥接的位置。",
+          "info.islands": "孤岛",
+          "info.bridges": "桥接"
         }
       }
     }

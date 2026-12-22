@@ -2,15 +2,16 @@
   "format": "kizamubeam-pack",
   "formatVersion": 2,
   "id": "org.kizamubeam.shape-meander",
-  "version": "0.1.0",
-  "minApp": "2.9.29",
+  "version": "0.1.1",
+  "minApp": "2.9.33",
   "name": {
     "en": "Shape meander",
     "de": "Formen-Mäander",
     "it": "Meandro di forme",
     "es": "Meandro de formas",
     "fr": "Méandre de formes",
-    "pt-BR": "Meandro de formas"
+    "pt-BR": "Meandro de formas",
+    "zh-Hans": "形状回纹"
   },
   "description": {
     "en": "Shapes such as hearts or stars packed over the area: inside each shape the line winds inwards in hairpin turns, between the shapes it follows their outlines like ripples. All lines keep the line interval.",
@@ -18,7 +19,8 @@
     "it": "Forme come cuori o stelle distribuite sull’area: dentro ogni forma la linea gira verso l’interno con tornanti, tra le forme ne segue i contorni come onde. Tutte le linee mantengono l’intervallo.",
     "es": "Formas como corazones o estrellas repartidas por el área: dentro de cada forma la línea gira hacia dentro en horquillas, entre las formas sigue sus contornos como ondas. Todas las líneas mantienen el intervalo.",
     "fr": "Des formes comme des cœurs ou des étoiles réparties sur la surface : dans chaque forme la ligne tourne vers l’intérieur en épingles, entre les formes elle suit leurs contours comme des ondes. Toutes les lignes gardent l’intervalle.",
-    "pt-BR": "Formas como corações ou estrelas distribuídas pela área: dentro de cada forma a linha gira para dentro em grampos, entre as formas segue os contornos como ondas. Todas as linhas mantêm o intervalo."
+    "pt-BR": "Formas como corações ou estrelas distribuídas pela área: dentro de cada forma a linha gira para dentro em grampos, entre as formas segue os contornos como ondas. Todas as linhas mantêm o intervalo.",
+    "zh-Hans": "把心形或星形等形状铺满区域：每个形状内部的线以发夹式转弯向内盘绕，形状之间的线像涟漪一样沿着它们的轮廓走。所有线都保持线间距。"
   },
   "author": "KizamuBeam",
   "homepage": "https://github.com/KizamuBeam/kizamubeam-plugins/tree/main/plugins/shape-meander",
@@ -343,6 +345,46 @@
           "shape.note": "Nota musical",
           "shape.bolt": "Raio",
           "shape.gear": "Engrenagem"
+        },
+        "zh-Hans": {
+          "name": "形状回纹",
+          "desc": "把心形或星形等形状铺满区域：每个形状内部的线以发夹式转弯向内盘绕，形状之间的线像涟漪一样沿着它们的轮廓走。所有线都保持线间距。",
+          "shape": "形状",
+          "size": "形状尺寸",
+          "gap": "形状间隙",
+          "layout": "排列",
+          "rotation": "旋转",
+          "layout.offset": "错位行",
+          "layout.grid": "网格",
+          "layout.alternate": "交替旋转",
+          "layout.random": "随机旋转",
+          "too-small": "对于这个线间距，形状太小。请使用至少 {mm} mm 的形状尺寸。",
+          "too-many": "对于这个线间距，区域太大。请使用更大的间距。",
+          "size.title": "单个形状较长的一边。至少为三个线间距，以便内部能放下几圈。",
+          "shape.heart": "心形",
+          "shape.circle": "圆形",
+          "shape.egg": "蛋形",
+          "shape.drop": "水滴",
+          "shape.diamond": "菱形",
+          "shape.square": "正方形",
+          "shape.triangle": "三角形",
+          "shape.hexagon": "六边形",
+          "shape.star5": "星形（五角）",
+          "shape.star6": "星形（六角）",
+          "shape.flower": "花",
+          "shape.clover": "三叶草",
+          "shape.leaf": "叶子",
+          "shape.moon": "月亮",
+          "shape.cloud": "云",
+          "shape.paw": "爪印",
+          "shape.fish": "鱼",
+          "shape.shell": "贝壳",
+          "shape.scale": "鱼鳞",
+          "shape.snowflake": "雪花",
+          "shape.tree": "冷杉",
+          "shape.note": "音符",
+          "shape.bolt": "闪电",
+          "shape.gear": "齿轮"
         }
       }
     }

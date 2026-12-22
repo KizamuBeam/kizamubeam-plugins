@@ -417,7 +417,7 @@ test('manifest conforms strictly to KizamuBeam v7 plugin contract', () => {
   const ID_RE = /^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$/;
   const KEY_RE = /^[a-zA-Z][a-zA-Z0-9_]{0,40}$/;
   const TEXT_KEY_RE = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,80}$/;
-  const LANG_RE = /^[a-z]{2,3}(?:-[A-Z]{2})?$/;
+  const LANG_RE = /^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2})?$/;
 
   assert.match(manifest.id, ID_RE, `pack id invalid: ${manifest.id}`);
   assert.match(spec.id, ID_RE, `plugin id invalid: ${spec.id}`);
@@ -723,7 +723,7 @@ test('every enum option and bool toggle executes cleanly without errors', () => 
 // =========================================================================
 
 test('all 6 built-in 3D models work standalone without imported STL across all 7 techniques', () => {
-  assert.equal(manifest.version, '1.2.0');
+  assert.equal(manifest.version, '1.2.1');
   const mockHost = createMockHost();
   // Ensure built-in models never call host.slice (which only knows imported model3d resources)
   const origSlice = mockHost.slice;

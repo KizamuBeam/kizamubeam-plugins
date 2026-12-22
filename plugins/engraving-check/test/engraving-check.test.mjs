@@ -74,7 +74,7 @@ test('manifest: analyzer fields, every code has en/de/it texts', () => {
   assert.equal(spec.imagePixels, true);
   assert.deepEqual(spec.scopes, ['selection', 'page', 'document']);
   assert.deepEqual(spec.context, ['estimate']);
-  assert.equal(manifest.minApp, '2.9.18');
+  assert.equal(manifest.minApp, '2.9.33');
   for (const lang of ['en', 'de', 'it']) {
     const t = spec.texts[lang];
     assert.deepEqual(Object.keys(t).sort(), Object.keys(spec.texts.en).sort(), lang);
