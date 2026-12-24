@@ -81,9 +81,10 @@ A driver plugin has `"type": "driver"`, `"params": []` and a `driver` section in
 
 | Field | What to put there |
 | --- | --- |
-| `transport.kinds` | The transports your controller offers: `serial`, `tcp`, `udp` (at least one). Over the network the app uses TCP when you list it, otherwise UDP. |
+| `transport.kinds` | The transports your controller offers: `serial`, `tcp`, `udp`, `usb` (at least one). Over the network the app uses TCP when you list it, otherwise UDP. `usb` is for controllers without a serial port, such as galvo boards; see `transport.usb`. |
 | `transport.baud`, `transport.port` | The usual baud rate and network port. The device dialog fills them in when the user picks your driver. |
 | `transport.localPort` | Only for UDP controllers that answer a fixed port instead of the sender. |
+| `transport.usb` | Required with `usb`: `ids` (the devices you support, `{ "vid": "9588", "pid": "9899" }`, 4 hex digits each), `interface` (default 0), the bulk endpoints `out` (e.g. `"02"`) and `in` (e.g. `"88"`), and `readBytes` (size of one read, default 512). The app lists and opens only these devices. Each `send` is one bulk transfer. USB works only in the desktop app. On Windows the user needs the WinUSB driver (Zadig), on Linux a udev rule; the app's manual explains both. Set `minApp` to the first release that includes USB (KizamuBeam PR #661). |
 | `framing` | How a job is written: `chunkBytes`, and `ack`/`nak` bytes when the controller confirms each chunk, with `ackTimeoutMs` and `retries`. |
 | `pollMs` | How often the app asks for the status while connected and during a job. |
 | `stopSequence` | The bytes that stop the controller, in hex. **Required.** If the stop depends on the connection (scrambling, checksums), also answer `session.stop` from `connect`. |
