@@ -193,13 +193,7 @@
             ]
           ],
           "def": "score",
-          "title": "folds.title",
-          "showIf": {
-            "eq": [
-              "material",
-              "paper"
-            ]
-          }
+          "title": "folds.title"
         },
         {
           "key": "dash",
@@ -208,19 +202,9 @@
           "max": 20,
           "def": 3,
           "showIf": {
-            "and": [
-              {
-                "eq": [
-                  "material",
-                  "paper"
-                ]
-              },
-              {
-                "eq": [
-                  "folds",
-                  "perforate"
-                ]
-              }
+            "eq": [
+              "folds",
+              "perforate"
             ]
           },
           "advanced": true
@@ -232,19 +216,9 @@
           "max": 20,
           "def": 1.5,
           "showIf": {
-            "and": [
-              {
-                "eq": [
-                  "material",
-                  "paper"
-                ]
-              },
-              {
-                "eq": [
-                  "folds",
-                  "perforate"
-                ]
-              }
+            "eq": [
+              "folds",
+              "perforate"
             ]
           },
           "advanced": true
