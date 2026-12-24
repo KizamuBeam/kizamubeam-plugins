@@ -18,7 +18,7 @@
     "it": "Sviluppo di una busta in carta o cartoncino per biglietti C7, C6, DL, B6, C5, quadrata o su misura, con patta a punta, dritta o tonda.",
     "es": "Plantilla de sobre de papel o cartulina para tarjetas C7, C6, DL, B6, C5, cuadrado o a medida, con solapa en pico, recta o redonda.",
     "pt-BR": "Planificação de envelope em papel ou cartão para cartões C7, C6, DL, B6, C5, quadrado ou sob medida, com aba pontuda, reta ou redonda.",
-    "zh-Hans": "纸或卡纸信封展开图，适用于 C7、C6、DL、B6、C5、方形或自定义尺寸卡片的信封展开图，封口可选尖形、平直或圆形。"
+    "zh-Hans": "纸或卡纸信封展开图，适用于 C7、C6、DL、B6、C5、方形或自定义尺寸卡片，封口可选尖形、平直或圆形。"
   },
   "author": "KizamuBeam",
   "homepage": "https://github.com/KizamuBeam/kizamubeam-plugins/tree/main/plugins/envelope",
@@ -458,7 +458,7 @@
         },
         "zh-Hans": {
           "name": "信封",
-          "desc": "纸或卡纸信封展开图，适用于 C7、C6、DL、B6、C5、方形或自定义尺寸卡片的信封展开图，封口可选尖形、平直或圆形。",
+          "desc": "纸或卡纸信封展开图，适用于 C7、C6、DL、B6、C5、方形或自定义尺寸卡片，封口可选尖形、平直或圆形。",
           "keys": "信封 卡片 请柬 婚礼 纸 包装 envelope",
           "size": "尺寸",
           "size.c7": "C7（114 × 81 mm，装 A7）",
