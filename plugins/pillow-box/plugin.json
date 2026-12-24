@@ -39,6 +39,9 @@
       "runtime": "js",
       "code": "@dist/pillow-box.js",
       "icon": "box",
+      "host": [
+        "hinge"
+      ],
       "context": [
         "workArea"
       ],
@@ -46,6 +49,22 @@
         "version": 1
       },
       "params": [
+        {
+          "key": "material",
+          "type": "enum",
+          "options": [
+            [
+              "paper",
+              "material.paper"
+            ],
+            [
+              "wood",
+              "material.wood"
+            ]
+          ],
+          "def": "paper",
+          "title": "material.title"
+        },
         {
           "key": "width",
           "type": "length",
@@ -95,7 +114,13 @@
             ]
           ],
           "def": "score",
-          "title": "folds.title"
+          "title": "folds.title",
+          "showIf": {
+            "eq": [
+              "material",
+              "paper"
+            ]
+          }
         },
         {
           "key": "dash",
@@ -104,9 +129,19 @@
           "max": 20,
           "def": 3,
           "showIf": {
-            "eq": [
-              "folds",
-              "perforate"
+            "and": [
+              {
+                "eq": [
+                  "material",
+                  "paper"
+                ]
+              },
+              {
+                "eq": [
+                  "folds",
+                  "perforate"
+                ]
+              }
             ]
           },
           "advanced": true
@@ -118,9 +153,19 @@
           "max": 20,
           "def": 1.5,
           "showIf": {
-            "eq": [
-              "folds",
-              "perforate"
+            "and": [
+              {
+                "eq": [
+                  "material",
+                  "paper"
+                ]
+              },
+              {
+                "eq": [
+                  "folds",
+                  "perforate"
+                ]
+              }
             ]
           },
           "advanced": true
@@ -160,6 +205,93 @@
               "none"
             ]
           }
+        },
+        {
+          "key": "hingeKind",
+          "type": "enum",
+          "options": [
+            [
+              "diamond",
+              "hingeKind.diamond"
+            ],
+            [
+              "honeycomb",
+              "hingeKind.honeycomb"
+            ],
+            [
+              "cross",
+              "hingeKind.cross"
+            ],
+            [
+              "straight",
+              "hingeKind.straight"
+            ],
+            [
+              "wave",
+              "hingeKind.wave"
+            ]
+          ],
+          "def": "diamond",
+          "title": "hingeKind.title",
+          "showIf": {
+            "eq": [
+              "material",
+              "wood"
+            ]
+          }
+        },
+        {
+          "key": "cutLength",
+          "type": "length",
+          "min": 3,
+          "max": 60,
+          "def": 12,
+          "showIf": {
+            "eq": [
+              "material",
+              "wood"
+            ]
+          }
+        },
+        {
+          "key": "bridge",
+          "type": "length",
+          "min": 0.5,
+          "max": 10,
+          "def": 2,
+          "showIf": {
+            "eq": [
+              "material",
+              "wood"
+            ]
+          }
+        },
+        {
+          "key": "spacing",
+          "type": "length",
+          "min": 0.5,
+          "max": 10,
+          "def": 1.2,
+          "showIf": {
+            "eq": [
+              "material",
+              "wood"
+            ]
+          }
+        },
+        {
+          "key": "margin",
+          "type": "length",
+          "min": 1,
+          "max": 20,
+          "def": 3,
+          "showIf": {
+            "eq": [
+              "material",
+              "wood"
+            ]
+          },
+          "advanced": true
         }
       ],
       "previewImage": "@preview.png",
@@ -174,6 +306,22 @@
           "length.title": "Length of the straight side folds, between the curved ends.",
           "depth": "End curve depth",
           "depth.title": "How far each end arc bulges: deeper arcs give a fatter pillow. At most half the panel width.",
+          "material": "Material",
+          "material.title": "Paper or card folds along fold lines. Rigid sheet (thin plywood up to about 3 mm) gets living hinge cuts over the whole net instead.",
+          "material.paper": "Paper or card",
+          "material.wood": "Rigid (wood) with living hinge",
+          "hingeKind": "Hinge pattern",
+          "hingeKind.title": "Diamonds, honeycomb and crosses bend in more than one direction, as the pillow ends need.",
+          "hingeKind.diamond": "Diamonds",
+          "hingeKind.honeycomb": "Honeycomb",
+          "hingeKind.cross": "Crosses",
+          "hingeKind.straight": "Straight cuts",
+          "hingeKind.wave": "Waves",
+          "cutLength": "Cut length",
+          "bridge": "Bridge",
+          "spacing": "Row distance",
+          "margin": "Distance from the edge",
+          "info.hinge": "Living hinge",
           "glue": "Glue tab",
           "window": "Window",
           "window.none": "None",
@@ -206,6 +354,22 @@
           "length.title": "Länge der geraden Seitenfalze zwischen den gebogenen Enden.",
           "depth": "Bogentiefe",
           "depth.title": "Wie weit jeder Endbogen ausbaucht: tiefere Bögen geben ein dickeres Kissen. Höchstens die halbe Feldbreite.",
+          "material": "Material",
+          "material.title": "Papier oder Karton wird an Falzlinien gefalzt. Starres Material (dünnes Sperrholz bis etwa 3 mm) bekommt stattdessen Biegeschnitte über den ganzen Zuschnitt.",
+          "material.paper": "Papier oder Karton",
+          "material.wood": "Starr (Holz) mit Biegeschnitten",
+          "hingeKind": "Biegemuster",
+          "hingeKind.title": "Rauten, Waben und Kreuze biegen sich in mehr als eine Richtung, wie es die Kissenenden brauchen.",
+          "hingeKind.diamond": "Rauten",
+          "hingeKind.honeycomb": "Waben",
+          "hingeKind.cross": "Kreuze",
+          "hingeKind.straight": "Gerade Schnitte",
+          "hingeKind.wave": "Wellen",
+          "cutLength": "Schnittlänge",
+          "bridge": "Steg",
+          "spacing": "Reihenabstand",
+          "margin": "Abstand vom Rand",
+          "info.hinge": "Biegeschnitte",
           "glue": "Klebelasche",
           "window": "Fenster",
           "window.none": "Keins",
@@ -238,6 +402,22 @@
           "length.title": "Lunghezza delle pieghe laterali diritte, tra le estremità curve.",
           "depth": "Profondità curva",
           "depth.title": "Quanto sporge ogni arco: archi più profondi danno un cuscino più gonfio. Al massimo metà larghezza del pannello.",
+          "material": "Materiale",
+          "material.title": "Carta o cartoncino si piegano lungo le linee di piega. Il materiale rigido (compensato sottile fino a circa 3 mm) riceve invece tagli flessibili su tutto lo sviluppo.",
+          "material.paper": "Carta o cartoncino",
+          "material.wood": "Rigido (legno) con tagli flessibili",
+          "hingeKind": "Motivo flessibile",
+          "hingeKind.title": "Rombi, nido d’ape e croci si piegano in più direzioni, come serve alle estremità.",
+          "hingeKind.diamond": "Rombi",
+          "hingeKind.honeycomb": "Nido d’ape",
+          "hingeKind.cross": "Croci",
+          "hingeKind.straight": "Tagli dritti",
+          "hingeKind.wave": "Onde",
+          "cutLength": "Lunghezza taglio",
+          "bridge": "Ponte",
+          "spacing": "Distanza file",
+          "margin": "Distanza dal bordo",
+          "info.hinge": "Tagli flessibili",
           "glue": "Aletta di colla",
           "window": "Finestra",
           "window.none": "Nessuna",
@@ -270,6 +450,22 @@
           "length.title": "Longitud de los pliegues laterales rectos, entre los extremos curvos.",
           "depth": "Profundidad de la curva",
           "depth.title": "Cuánto sobresale cada arco: arcos más profundos dan una almohada más gruesa. Como máximo la mitad del ancho del panel.",
+          "material": "Material",
+          "material.title": "El papel o la cartulina se doblan por las líneas de pliegue. El material rígido (contrachapado fino hasta unos 3 mm) lleva en su lugar cortes de bisagra flexible en toda la plantilla.",
+          "material.paper": "Papel o cartulina",
+          "material.wood": "Rígido (madera) con bisagra flexible",
+          "hingeKind": "Patrón de bisagra",
+          "hingeKind.title": "Rombos, panal y cruces se doblan en más de una dirección, como necesitan los extremos.",
+          "hingeKind.diamond": "Rombos",
+          "hingeKind.honeycomb": "Panal",
+          "hingeKind.cross": "Cruces",
+          "hingeKind.straight": "Cortes rectos",
+          "hingeKind.wave": "Ondas",
+          "cutLength": "Longitud de corte",
+          "bridge": "Puente",
+          "spacing": "Distancia entre filas",
+          "margin": "Distancia al borde",
+          "info.hinge": "Bisagra flexible",
           "glue": "Pestaña de pegado",
           "window": "Ventana",
           "window.none": "Ninguna",
@@ -302,6 +498,22 @@
           "length.title": "Comprimento das dobras laterais retas, entre as pontas curvas.",
           "depth": "Profundidade da curva",
           "depth.title": "Quanto cada arco se projeta: arcos mais fundos dão um travesseiro mais gordo. No máximo metade da largura do painel.",
+          "material": "Material",
+          "material.title": "Papel ou cartão dobra nas linhas de dobra. Material rígido (compensado fino até cerca de 3 mm) recebe cortes de dobradiça viva em toda a planificação.",
+          "material.paper": "Papel ou cartão",
+          "material.wood": "Rígido (madeira) com dobradiça viva",
+          "hingeKind": "Padrão de dobradiça",
+          "hingeKind.title": "Losangos, colmeia e cruzes dobram em mais de uma direção, como as pontas precisam.",
+          "hingeKind.diamond": "Losangos",
+          "hingeKind.honeycomb": "Colmeia",
+          "hingeKind.cross": "Cruzes",
+          "hingeKind.straight": "Cortes retos",
+          "hingeKind.wave": "Ondas",
+          "cutLength": "Comprimento do corte",
+          "bridge": "Ponte",
+          "spacing": "Distância entre fileiras",
+          "margin": "Distância da borda",
+          "info.hinge": "Dobradiça viva",
           "glue": "Aba de cola",
           "window": "Janela",
           "window.none": "Nenhuma",
@@ -334,6 +546,22 @@
           "length.title": "两端弧形之间直侧折线的长度。",
           "depth": "弧形深度",
           "depth.title": "每端弧形凸出的深度：越深盒子越鼓。最多为面板宽度的一半。",
+          "material": "材料",
+          "material.title": "纸或卡纸沿折线折叠。硬质板材（约 3 mm 以内的薄胶合板）则在整个展开图上加活铰链切口。",
+          "material.paper": "纸或卡纸",
+          "material.wood": "硬质（木板）加活铰链",
+          "hingeKind": "铰链图案",
+          "hingeKind.title": "菱形、蜂窝和十字可向多个方向弯曲，适合枕形两端。",
+          "hingeKind.diamond": "菱形",
+          "hingeKind.honeycomb": "蜂窝",
+          "hingeKind.cross": "十字",
+          "hingeKind.straight": "直线切口",
+          "hingeKind.wave": "波浪",
+          "cutLength": "切口长度",
+          "bridge": "连接宽度",
+          "spacing": "行距",
+          "margin": "距边缘距离",
+          "info.hinge": "活铰链",
           "glue": "粘贴舌",
           "window": "窗口",
           "window.none": "无",

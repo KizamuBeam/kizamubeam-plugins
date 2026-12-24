@@ -79,3 +79,18 @@ test('fold styles, window and problems', () => {
   assert.deepEqual(M.validate({ ...P, window: 'circle', windowSize: 65 }).map((i) => i.code), ['window-too-large']);
   assert.deepEqual(M.validate({ ...P, width: 200, length: 300 }).map((i) => i.code), ['too-big']);
 });
+
+test('rigid material: living hinge cuts over the whole net, curved end folds stay as marks', () => {
+  const calls = [];
+  host.hinge = (q) => (calls.push(q), { v: 1, subs: [{ closed: false, nodes: [{ x: 0, y: 0 }, { x: 0, y: 5 }] }], info: [{ code: 'hinge-info', values: { n: 1 } }] });
+  const part = M.generate({ ...P, material: 'wood' }).parts[0];
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].orient, 'vertical');
+  assert.equal(calls[0].kind, 'diamond');
+  assert.deepEqual(calls[0].area, M.net(P).cut);
+  assert.equal(part.subs.length, 2);
+  assert.equal(part.marks.length, 4);
+  host.hinge = () => ({ v: 1, error: { code: 'hinge-too-small', values: {} } });
+  assert.deepEqual(M.validate({ ...P, material: 'wood' }).map((i) => i.code), ['hinge-too-small']);
+  assert.throws(() => M.generate({ ...P, material: 'wood' }), /hinge-too-small/);
+});

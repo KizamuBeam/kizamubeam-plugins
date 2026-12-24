@@ -3,7 +3,8 @@
 // without glue at the ends. Fold lines go on the part as marks (scored on a separate layer) or as a perforation.
 // Idea after the packaging dielines of EtchRay (https://github.com/waltersenekal/EtchRay, GPL-3.0-or-later,
 // crates/er-geom/src/dieline.rs, pillow_box); written anew for KizamuBeam with the classic two-panel net, curved
-// folds, perforation and a window. Coordinates mm, y down.
+// folds, perforation and a window. For rigid sheet (thin plywood) the whole net gets living hinge cuts from the app
+// (host.hinge) instead of fold lines, so the panels can bow and the ends can be pressed in. Coordinates mm, y down.
 import { circle, definePlugin, host, mm, roundedRect, type Issue, type Part, type SubPath, type Text } from '../../../sdk/ts';
 import { dashed, heart, length, path, type V } from './path';
 
@@ -18,6 +19,12 @@ export interface P {
   gap: number;
   window: string;
   windowSize: number;
+  material: string;
+  hingeKind: string;
+  cutLength: number;
+  bridge: number;
+  spacing: number;
+  margin: number;
 }
 
 export interface Net {
@@ -78,8 +85,29 @@ export function closedSize(p: P) {
   return { width: p.width, length: p.length + 2 * p.depth * 0.5, thickness: p.depth * 0.9 };
 }
 
+/** Living hinge cuts over the whole net (rigid material), or the app's error code when they do not fit */
+export function hinge(p: P, n: Net): { subs: SubPath[]; info: Text[] } | { error: Issue } {
+  const r = host.hinge({
+    v: 1,
+    area: n.cut,
+    kind: p.hingeKind as 'straight',
+    cutLength: p.cutLength,
+    bridge: p.bridge,
+    spacing: p.spacing,
+    margin: p.margin,
+    // The panels bow around an axis along the length: cuts run along it
+    orient: 'vertical',
+  });
+  if (r.error) return { error: { level: 'error', code: r.error.code, values: r.error.values } };
+  return { subs: r.subs, info: r.info.map((i) => ({ code: i.code, values: i.values })) };
+}
+
 export function validate(p: P): Issue[] {
   const out: Issue[] = [];
+  if (p.material === 'wood' && p.depth <= p.width / 2) {
+    const h = hinge(p, net(p));
+    if ('error' in h) out.push(h.error);
+  }
   if (p.depth > p.width / 2) out.push({ key: 'depth', level: 'error', code: 'depth-too-large', values: { max: mm(p.width / 2) } });
   if (p.window !== 'none') {
     const room = Math.min(p.width, p.length) - 10;
@@ -98,14 +126,23 @@ export function validate(p: P): Issue[] {
 export function generate(p: P): { parts: Part[]; info: [Text, Text][] } {
   const n = net(p);
   const part: Part = { key: 'net', subs: n.cut, at: { x: 0, y: 0 } };
-  if (p.folds === 'score') part.marks = n.folds;
+  const extra: [Text, Text][] = [];
+  if (p.material === 'wood') {
+    const h = hinge(p, n);
+    if ('error' in h) throw new Error(h.error.code);
+    part.subs = [...n.cut, ...h.subs];
+    // The ends still need a guide where to press them in: their curved folds as light marks
+    part.marks = n.folds.slice(2);
+    for (const t of h.info) extra.push([{ code: 'info.hinge' }, t]);
+  } else if (p.folds === 'score') part.marks = n.folds;
   else if (p.folds === 'perforate') part.subs = [...n.cut, ...n.folds.flatMap((f) => dashed(f, p.dash, p.gap))];
   const c = closedSize(p);
   const r = (v: number) => mm(Math.round(v * 10) / 10);
   const info: [Text, Text][] = [
     [{ code: 'info.net' }, `${r(n.w)} × ${r(n.h)} mm`],
     [{ code: 'info.closed' }, `≈ ${r(c.width)} × ${r(c.length)} × ${r(c.thickness)} mm`],
-    [{ code: 'info.folds' }, `${r(n.foldLength)} mm`],
+    ...(p.material === 'wood' ? [] : ([[{ code: 'info.folds' }, `${r(n.foldLength)} mm`]] as [Text, Text][])),
+    ...extra,
   ];
   return { parts: [part], info };
 }
