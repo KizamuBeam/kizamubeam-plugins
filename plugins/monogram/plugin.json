@@ -1,0 +1,564 @@
+{
+  "format": "kizamubeam-pack",
+  "formatVersion": 2,
+  "id": "org.kizamubeam.monogram",
+  "version": "1.0.0",
+  "minApp": "2.9.33",
+  "name": {
+    "en": "Monogram",
+    "de": "Monogramm",
+    "it": "Monogramma",
+    "es": "Monograma",
+    "pt-BR": "Monograma",
+    "zh-Hans": "字母组合徽标"
+  },
+  "description": {
+    "en": "Initials as a monogram in a frame: engraved, cut as one piece or layered with a back plate.",
+    "de": "Initialen als Monogramm im Rahmen: graviert, als ein Stück geschnitten oder zweilagig mit Grundplatte.",
+    "it": "Iniziali come monogramma in una cornice: incise, tagliate in un pezzo o a strati con piastra di fondo.",
+    "es": "Iniciales como monograma en un marco: grabadas, cortadas en una pieza o en capas con placa de fondo.",
+    "pt-BR": "Iniciais como monograma numa moldura: gravadas, cortadas numa peça ou em camadas com placa de fundo.",
+    "zh-Hans": "把姓名首字母做成带边框的组合徽标：雕刻、整块切割或带底板的双层。"
+  },
+  "author": "KizamuBeam",
+  "homepage": "https://github.com/KizamuBeam/kizamubeam-plugins/tree/main/plugins/monogram",
+  "build": [
+    {
+      "esbuild": "src/index.ts",
+      "out": "dist/monogram.js"
+    }
+  ],
+  "plugins": [
+    {
+      "id": "org.kizamubeam.monogram",
+      "type": "generator",
+      "kind": "assembly",
+      "category": "text",
+      "api": 1,
+      "version": 1,
+      "runtime": "js",
+      "code": "@dist/monogram.js",
+      "icon": "text",
+      "host": [
+        "boolean",
+        "offset"
+      ],
+      "dialog": {
+        "version": 1
+      },
+      "params": [
+        {
+          "key": "first",
+          "type": "text",
+          "def": "A",
+          "title": "first.title"
+        },
+        {
+          "key": "last",
+          "type": "text",
+          "def": "W",
+          "title": "last.title"
+        },
+        {
+          "key": "middle",
+          "type": "text",
+          "def": "M",
+          "title": "middle.title"
+        },
+        {
+          "key": "style",
+          "type": "enum",
+          "options": [
+            [
+              "classic",
+              "style.classic"
+            ],
+            [
+              "equal",
+              "style.equal"
+            ],
+            [
+              "single",
+              "style.single"
+            ]
+          ],
+          "def": "classic"
+        },
+        {
+          "key": "font",
+          "type": "enum",
+          "options": [
+            [
+              "serif",
+              "font.serif"
+            ],
+            [
+              "sans",
+              "font.sans"
+            ],
+            [
+              "rounded",
+              "font.rounded"
+            ],
+            [
+              "artdeco",
+              "font.artdeco"
+            ],
+            [
+              "slab",
+              "font.slab"
+            ],
+            [
+              "technical",
+              "font.technical"
+            ]
+          ],
+          "def": "serif"
+        },
+        {
+          "key": "boldness",
+          "type": "int",
+          "min": 70,
+          "max": 140,
+          "def": 100,
+          "title": "boldness.title"
+        },
+        {
+          "key": "height",
+          "type": "length",
+          "min": 5,
+          "max": 500,
+          "def": 60
+        },
+        {
+          "key": "ratio",
+          "type": "int",
+          "min": 30,
+          "max": 95,
+          "def": 60,
+          "title": "ratio.title",
+          "showIf": {
+            "eq": [
+              "style",
+              "classic"
+            ]
+          }
+        },
+        {
+          "key": "spacing",
+          "type": "number",
+          "min": -40,
+          "max": 60,
+          "def": -4,
+          "title": "spacing.title"
+        },
+        {
+          "key": "frame",
+          "type": "enum",
+          "options": [
+            [
+              "none",
+              "frame.none"
+            ],
+            [
+              "circle",
+              "frame.circle"
+            ],
+            [
+              "double",
+              "frame.double"
+            ],
+            [
+              "diamond",
+              "frame.diamond"
+            ],
+            [
+              "square",
+              "frame.square"
+            ],
+            [
+              "hexagon",
+              "frame.hexagon"
+            ]
+          ],
+          "def": "circle"
+        },
+        {
+          "key": "frameWidth",
+          "type": "length",
+          "min": 0.5,
+          "max": 50,
+          "def": 3,
+          "showIf": {
+            "ne": [
+              "frame",
+              "none"
+            ]
+          }
+        },
+        {
+          "key": "frameGap",
+          "type": "length",
+          "min": -30,
+          "max": 100,
+          "def": -2,
+          "title": "frameGap.title",
+          "showIf": {
+            "ne": [
+              "frame",
+              "none"
+            ]
+          }
+        },
+        {
+          "key": "output",
+          "type": "enum",
+          "options": [
+            [
+              "engrave",
+              "output.engrave"
+            ],
+            [
+              "cut",
+              "output.cut"
+            ],
+            [
+              "layered",
+              "output.layered"
+            ]
+          ],
+          "def": "cut",
+          "title": "output.title"
+        },
+        {
+          "key": "plateMargin",
+          "type": "length",
+          "min": 0,
+          "max": 50,
+          "def": 4,
+          "showIf": {
+            "eq": [
+              "output",
+              "layered"
+            ]
+          }
+        }
+      ],
+      "previewImage": "@preview.png",
+      "texts": {
+        "en": {
+          "name": "Monogram",
+          "desc": "Initials as a monogram in a frame: engraved, cut as one piece or layered with a back plate.",
+          "keys": "monogram initials wedding family name letters frame sign",
+          "first": "First initial",
+          "first.title": "Initial of the first name (left in the classic layout).",
+          "last": "Surname initial",
+          "last.title": "Initial of the surname: large in the middle in the classic layout.",
+          "middle": "Middle initial",
+          "middle.title": "Initial of the middle name or the partner’s name (right). Leave empty for two letters.",
+          "style": "Layout",
+          "style.classic": "Classic (small · LARGE · small)",
+          "style.equal": "Three equal letters",
+          "style.single": "Single initial",
+          "font": "Font",
+          "font.serif": "Serif",
+          "font.sans": "Sans",
+          "font.rounded": "Rounded",
+          "font.artdeco": "Art déco",
+          "font.slab": "Slab serif",
+          "font.technical": "Technical",
+          "boldness": "Boldness (%)",
+          "boldness.title": "Stroke width of the letters, 100 = normal.",
+          "height": "Letter height",
+          "ratio": "Side letters (%)",
+          "ratio.title": "Height of the side letters in per cent of the large one.",
+          "spacing": "Letter spacing (%)",
+          "spacing.title": "Gap between letters in per cent of the letter height; negative values let them overlap, so a cut-out holds together.",
+          "frame": "Frame",
+          "frame.none": "None",
+          "frame.circle": "Circle",
+          "frame.double": "Double ring",
+          "frame.diamond": "Diamond",
+          "frame.square": "Square",
+          "frame.hexagon": "Hexagon",
+          "frameWidth": "Frame width",
+          "frameGap": "Gap to the frame",
+          "frameGap.title": "Space between the letters and the frame; negative values let the letters run into the frame so a cut-out holds together.",
+          "output": "Output",
+          "output.title": "Engrave: filled outlines. Cut out: letters and frame merged into one outline. Layered: the cut-out and a back plate.",
+          "output.engrave": "Engrave",
+          "output.cut": "Cut out as one piece",
+          "output.layered": "Layered with back plate",
+          "plateMargin": "Back plate margin",
+          "part.monogram": "Monogram",
+          "part.plate": "Back plate",
+          "no-letters": "Enter at least one initial.",
+          "one-letter": "Only the first character is used.",
+          "missing-char": "The font has no {chars}: use letters A–Z, digits or umlauts.",
+          "pieces": "Cut out, this falls into {n} pieces: let letters overlap (negative spacing) or reach into the frame (negative gap).",
+          "info.size": "Size"
+        },
+        "de": {
+          "name": "Monogramm",
+          "desc": "Initialen als Monogramm im Rahmen: graviert, als ein Stück geschnitten oder zweilagig mit Grundplatte.",
+          "keys": "Monogramm Initialen Hochzeit Familie Name Buchstaben Rahmen Schild",
+          "first": "Vorname",
+          "first.title": "Anfangsbuchstabe des Vornamens (links im klassischen Layout).",
+          "last": "Nachname",
+          "last.title": "Anfangsbuchstabe des Nachnamens: im klassischen Layout groß in der Mitte.",
+          "middle": "Zweiter Vorname",
+          "middle.title": "Anfangsbuchstabe des zweiten Vornamens oder des Partners (rechts). Leer lassen für zwei Buchstaben.",
+          "style": "Anordnung",
+          "style.classic": "Klassisch (klein · GROSS · klein)",
+          "style.equal": "Drei gleiche Buchstaben",
+          "style.single": "Ein Buchstabe",
+          "font": "Schrift",
+          "font.serif": "Serifen",
+          "font.sans": "Serifenlos",
+          "font.rounded": "Abgerundet",
+          "font.artdeco": "Art déco",
+          "font.slab": "Egyptienne",
+          "font.technical": "Technisch",
+          "boldness": "Strichstärke (%)",
+          "boldness.title": "Strichbreite der Buchstaben, 100 = normal.",
+          "height": "Buchstabenhöhe",
+          "ratio": "Seitenbuchstaben (%)",
+          "ratio.title": "Höhe der Seitenbuchstaben in Prozent des großen.",
+          "spacing": "Buchstabenabstand (%)",
+          "spacing.title": "Abstand zwischen den Buchstaben in Prozent der Höhe; negative Werte lassen sie überlappen, damit ein Ausschnitt zusammenhält.",
+          "frame": "Rahmen",
+          "frame.none": "Keiner",
+          "frame.circle": "Kreis",
+          "frame.double": "Doppelring",
+          "frame.diamond": "Raute",
+          "frame.square": "Quadrat",
+          "frame.hexagon": "Sechseck",
+          "frameWidth": "Rahmenbreite",
+          "frameGap": "Abstand zum Rahmen",
+          "frameGap.title": "Platz zwischen Buchstaben und Rahmen; negative Werte lassen die Buchstaben in den Rahmen laufen, damit ein Ausschnitt zusammenhält.",
+          "output": "Ausgabe",
+          "output.title": "Gravieren: gefüllte Umrisse. Ausschneiden: Buchstaben und Rahmen zu einem Umriss vereint. Zweilagig: der Ausschnitt und eine Grundplatte.",
+          "output.engrave": "Gravieren",
+          "output.cut": "Als ein Stück ausschneiden",
+          "output.layered": "Zweilagig mit Grundplatte",
+          "plateMargin": "Rand der Grundplatte",
+          "part.monogram": "Monogramm",
+          "part.plate": "Grundplatte",
+          "no-letters": "Mindestens einen Anfangsbuchstaben eingeben.",
+          "one-letter": "Nur das erste Zeichen wird verwendet.",
+          "missing-char": "Die Schrift hat kein {chars}: Buchstaben A–Z, Ziffern oder Umlaute verwenden.",
+          "pieces": "Ausgeschnitten zerfällt das in {n} Teile: Buchstaben überlappen lassen (negativer Abstand) oder in den Rahmen laufen lassen (negativer Rahmenabstand).",
+          "info.size": "Größe"
+        },
+        "it": {
+          "name": "Monogramma",
+          "desc": "Iniziali come monogramma in una cornice: incise, tagliate in un pezzo o a strati con piastra di fondo.",
+          "keys": "monogramma iniziali matrimonio famiglia nome lettere cornice",
+          "first": "Iniziale del nome",
+          "first.title": "Iniziale del nome (a sinistra nel layout classico).",
+          "last": "Iniziale del cognome",
+          "last.title": "Iniziale del cognome: grande al centro nel layout classico.",
+          "middle": "Iniziale del secondo nome",
+          "middle.title": "Iniziale del secondo nome o del partner (a destra). Lascia vuoto per due lettere.",
+          "style": "Disposizione",
+          "style.classic": "Classico (piccola · GRANDE · piccola)",
+          "style.equal": "Tre lettere uguali",
+          "style.single": "Iniziale singola",
+          "font": "Carattere",
+          "font.serif": "Graziato",
+          "font.sans": "Senza grazie",
+          "font.rounded": "Arrotondato",
+          "font.artdeco": "Art déco",
+          "font.slab": "Slab serif",
+          "font.technical": "Tecnico",
+          "boldness": "Spessore (%)",
+          "boldness.title": "Spessore dei tratti, 100 = normale.",
+          "height": "Altezza lettere",
+          "ratio": "Lettere laterali (%)",
+          "ratio.title": "Altezza delle lettere laterali in percentuale di quella grande.",
+          "spacing": "Spaziatura (%)",
+          "spacing.title": "Distanza tra le lettere in percentuale dell’altezza; valori negativi le sovrappongono, così il pezzo tagliato resta unito.",
+          "frame": "Cornice",
+          "frame.none": "Nessuna",
+          "frame.circle": "Cerchio",
+          "frame.double": "Doppio anello",
+          "frame.diamond": "Rombo",
+          "frame.square": "Quadrato",
+          "frame.hexagon": "Esagono",
+          "frameWidth": "Larghezza cornice",
+          "frameGap": "Distanza dalla cornice",
+          "frameGap.title": "Spazio tra lettere e cornice; valori negativi fanno entrare le lettere nella cornice così il pezzo resta unito.",
+          "output": "Uscita",
+          "output.title": "Incisione: contorni pieni. Taglio: lettere e cornice uniti in un contorno. A strati: il pezzo tagliato e una piastra di fondo.",
+          "output.engrave": "Incidi",
+          "output.cut": "Taglia in un pezzo",
+          "output.layered": "A strati con piastra di fondo",
+          "plateMargin": "Margine piastra di fondo",
+          "part.monogram": "Monogramma",
+          "part.plate": "Piastra di fondo",
+          "no-letters": "Inserisci almeno un’iniziale.",
+          "one-letter": "Viene usato solo il primo carattere.",
+          "missing-char": "Il carattere non ha {chars}: usa lettere A–Z, cifre o vocali accentate.",
+          "pieces": "Tagliato si divide in {n} pezzi: sovrapponi le lettere (spaziatura negativa) o falle entrare nella cornice (distanza negativa).",
+          "info.size": "Dimensione"
+        },
+        "es": {
+          "name": "Monograma",
+          "desc": "Iniciales como monograma en un marco: grabadas, cortadas en una pieza o en capas con placa de fondo.",
+          "keys": "monograma iniciales boda familia nombre letras marco",
+          "first": "Inicial del nombre",
+          "first.title": "Inicial del nombre (a la izquierda en el diseño clásico).",
+          "last": "Inicial del apellido",
+          "last.title": "Inicial del apellido: grande en el centro en el diseño clásico.",
+          "middle": "Inicial del segundo nombre",
+          "middle.title": "Inicial del segundo nombre o de la pareja (derecha). Déjalo vacío para dos letras.",
+          "style": "Disposición",
+          "style.classic": "Clásico (pequeña · GRANDE · pequeña)",
+          "style.equal": "Tres letras iguales",
+          "style.single": "Inicial única",
+          "font": "Fuente",
+          "font.serif": "Con serifa",
+          "font.sans": "Sin serifa",
+          "font.rounded": "Redondeada",
+          "font.artdeco": "Art déco",
+          "font.slab": "Egipcia",
+          "font.technical": "Técnica",
+          "boldness": "Grosor (%)",
+          "boldness.title": "Grosor del trazo, 100 = normal.",
+          "height": "Altura de letra",
+          "ratio": "Letras laterales (%)",
+          "ratio.title": "Altura de las letras laterales en porcentaje de la grande.",
+          "spacing": "Espaciado (%)",
+          "spacing.title": "Separación entre letras en porcentaje del alto; valores negativos las solapan para que la pieza cortada se mantenga unida.",
+          "frame": "Marco",
+          "frame.none": "Ninguno",
+          "frame.circle": "Círculo",
+          "frame.double": "Doble anillo",
+          "frame.diamond": "Rombo",
+          "frame.square": "Cuadrado",
+          "frame.hexagon": "Hexágono",
+          "frameWidth": "Ancho del marco",
+          "frameGap": "Distancia al marco",
+          "frameGap.title": "Espacio entre letras y marco; valores negativos meten las letras en el marco para que la pieza se mantenga unida.",
+          "output": "Salida",
+          "output.title": "Grabar: contornos rellenos. Cortar: letras y marco unidos en un contorno. En capas: la pieza cortada y una placa de fondo.",
+          "output.engrave": "Grabar",
+          "output.cut": "Cortar en una pieza",
+          "output.layered": "En capas con placa de fondo",
+          "plateMargin": "Margen de la placa de fondo",
+          "part.monogram": "Monograma",
+          "part.plate": "Placa de fondo",
+          "no-letters": "Introduce al menos una inicial.",
+          "one-letter": "Solo se usa el primer carácter.",
+          "missing-char": "La fuente no tiene {chars}: usa letras A–Z, cifras o vocales acentuadas.",
+          "pieces": "Cortado se divide en {n} piezas: solapa las letras (espaciado negativo) o métalas en el marco (distancia negativa).",
+          "info.size": "Tamaño"
+        },
+        "pt-BR": {
+          "name": "Monograma",
+          "desc": "Iniciais como monograma numa moldura: gravadas, cortadas numa peça ou em camadas com placa de fundo.",
+          "keys": "monograma iniciais casamento família nome letras moldura",
+          "first": "Inicial do nome",
+          "first.title": "Inicial do nome (à esquerda no layout clássico).",
+          "last": "Inicial do sobrenome",
+          "last.title": "Inicial do sobrenome: grande no meio no layout clássico.",
+          "middle": "Inicial do nome do meio",
+          "middle.title": "Inicial do nome do meio ou do parceiro (direita). Deixe vazio para duas letras.",
+          "style": "Disposição",
+          "style.classic": "Clássico (pequena · GRANDE · pequena)",
+          "style.equal": "Três letras iguais",
+          "style.single": "Inicial única",
+          "font": "Fonte",
+          "font.serif": "Serifada",
+          "font.sans": "Sem serifa",
+          "font.rounded": "Arredondada",
+          "font.artdeco": "Art déco",
+          "font.slab": "Egípcia",
+          "font.technical": "Técnica",
+          "boldness": "Espessura (%)",
+          "boldness.title": "Espessura do traço, 100 = normal.",
+          "height": "Altura da letra",
+          "ratio": "Letras laterais (%)",
+          "ratio.title": "Altura das letras laterais em percentual da grande.",
+          "spacing": "Espaçamento (%)",
+          "spacing.title": "Espaço entre letras em percentual da altura; valores negativos as sobrepõem para a peça cortada ficar unida.",
+          "frame": "Moldura",
+          "frame.none": "Nenhuma",
+          "frame.circle": "Círculo",
+          "frame.double": "Anel duplo",
+          "frame.diamond": "Losango",
+          "frame.square": "Quadrado",
+          "frame.hexagon": "Hexágono",
+          "frameWidth": "Largura da moldura",
+          "frameGap": "Distância à moldura",
+          "frameGap.title": "Espaço entre letras e moldura; valores negativos fazem as letras entrar na moldura para a peça ficar unida.",
+          "output": "Saída",
+          "output.title": "Gravar: contornos preenchidos. Cortar: letras e moldura unidas num contorno. Em camadas: a peça cortada e uma placa de fundo.",
+          "output.engrave": "Gravar",
+          "output.cut": "Cortar numa peça",
+          "output.layered": "Em camadas com placa de fundo",
+          "plateMargin": "Margem da placa de fundo",
+          "part.monogram": "Monograma",
+          "part.plate": "Placa de fundo",
+          "no-letters": "Informe pelo menos uma inicial.",
+          "one-letter": "Só o primeiro caractere é usado.",
+          "missing-char": "A fonte não tem {chars}: use letras A–Z, dígitos ou acentos.",
+          "pieces": "Cortado, isto se divide em {n} peças: sobreponha as letras (espaçamento negativo) ou faça-as entrar na moldura (distância negativa).",
+          "info.size": "Tamanho"
+        },
+        "zh-Hans": {
+          "name": "字母组合徽标",
+          "desc": "把姓名首字母做成带边框的组合徽标：雕刻、整块切割或带底板的双层。",
+          "keys": "字母组合 首字母 婚礼 家庭 姓名 字母 边框 monogram",
+          "first": "名字首字母",
+          "first.title": "名字首字母（经典布局中在左侧）。",
+          "last": "姓氏首字母",
+          "last.title": "姓氏首字母：经典布局中居中放大。",
+          "middle": "中间名首字母",
+          "middle.title": "中间名或伴侣名字的首字母（右侧）。留空则只用两个字母。",
+          "style": "布局",
+          "style.classic": "经典（小 · 大 · 小）",
+          "style.equal": "三个等大字母",
+          "style.single": "单个字母",
+          "font": "字体",
+          "font.serif": "衬线体",
+          "font.sans": "无衬线体",
+          "font.rounded": "圆体",
+          "font.artdeco": "装饰艺术体",
+          "font.slab": "粗衬线体",
+          "font.technical": "工程体",
+          "boldness": "笔画粗细（%）",
+          "boldness.title": "字母笔画宽度，100 = 正常。",
+          "height": "字母高度",
+          "ratio": "两侧字母（%）",
+          "ratio.title": "两侧字母高度占大字母的百分比。",
+          "spacing": "字距（%）",
+          "spacing.title": "字母间距占字高的百分比；负值使字母重叠，切割后连成一体。",
+          "frame": "边框",
+          "frame.none": "无",
+          "frame.circle": "圆形",
+          "frame.double": "双圆环",
+          "frame.diamond": "菱形",
+          "frame.square": "正方形",
+          "frame.hexagon": "六边形",
+          "frameWidth": "边框宽度",
+          "frameGap": "与边框的距离",
+          "frameGap.title": "字母与边框之间的距离；负值让字母伸入边框，切割后连成一体。",
+          "output": "输出",
+          "output.title": "雕刻：填充轮廓。切割：字母与边框合并为一个轮廓。双层：切割件加底板。",
+          "output.engrave": "雕刻",
+          "output.cut": "整块切割",
+          "output.layered": "双层带底板",
+          "plateMargin": "底板边距",
+          "part.monogram": "字母组合",
+          "part.plate": "底板",
+          "no-letters": "请至少输入一个首字母。",
+          "one-letter": "只使用第一个字符。",
+          "missing-char": "字体中没有 {chars}：请使用 A–Z 字母、数字或带变音符的字母。",
+          "pieces": "切割后会分成 {n} 块：请让字母重叠（负字距）或伸入边框（负距离）。",
+          "info.size": "尺寸"
+        }
+      }
+    }
+  ]
+}
