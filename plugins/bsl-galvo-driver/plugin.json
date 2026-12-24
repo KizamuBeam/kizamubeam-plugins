@@ -1,0 +1,214 @@
+{
+  "format": "kizamubeam-pack",
+  "formatVersion": 2,
+  "id": "org.kizamubeam.bsl-galvo-driver",
+  "version": "0.1.0",
+  "minApp": "2.9.37",
+  "name": {
+    "en": "BSL / SeaCAD galvo driver (experimental)",
+    "de": "BSL-/SeaCAD-Galvo-Treiber (experimentell)",
+    "it": "Driver galvo BSL / SeaCAD (sperimentale)"
+  },
+  "description": {
+    "en": "Driver for galvo lasers with a BSL / SeaCAD DBK2JP board (the one BslApp drives), directly over USB: fiber (with MOPA pulse width), CO2 and UV sources, red-pointer frame, jog and move, vector jobs streamed in real time. Connect replays the board's unlock exchange, as CtrlBSL does. Protocol ported from EtchRay (after CtrlBSL); not yet tested on a board, so the laser stays locked until you unlock it for the device. Windows needs the WinUSB driver (Zadig) instead of the CYUSB3 driver.",
+    "de": "Treiber für Galvo-Laser mit BSL-/SeaCAD-Karte DBK2JP (die Karte, die BslApp steuert), direkt über USB: Faser- (mit MOPA-Pulsbreite), CO2- und UV-Quellen, Rahmen mit dem roten Ziellicht, Joggen und Fahren, Vektor-Jobs in Echtzeit gestreamt. Beim Verbinden spielt der Treiber wie CtrlBSL den Freischalt-Austausch der Karte ab. Protokoll aus EtchRay übernommen (nach CtrlBSL); noch nicht an einer Karte getestet, deshalb bleibt der Laser gesperrt, bis du ihn für das Gerät freigibst. Windows braucht statt des CYUSB3-Treibers den WinUSB-Treiber (Zadig).",
+    "it": "Driver per laser galvo con scheda BSL / SeaCAD DBK2JP (quella che pilota BslApp), direttamente via USB: sorgenti fibra (con larghezza d'impulso MOPA), CO2 e UV, frame con il puntatore rosso, jog e spostamento, lavori vettoriali trasmessi in tempo reale. Alla connessione il driver ripete lo scambio di sblocco della scheda, come CtrlBSL. Protocollo ripreso da EtchRay (da CtrlBSL); non ancora provato su una scheda, quindi il laser resta bloccato finché non lo sblocchi per il dispositivo. Windows richiede il driver WinUSB (Zadig) al posto di quello CYUSB3."
+  },
+  "author": "KizamuBeam (protocol: EtchRay by Walter Senekal, after CtrlBSL by gamerpaddy; GPL-3.0-or-later)",
+  "homepage": "https://github.com/KizamuBeam/kizamubeam-plugins/tree/main/plugins/bsl-galvo-driver",
+  "build": [
+    {
+      "esbuild": "src/index.ts",
+      "out": "dist/driver.js"
+    }
+  ],
+  "devices": [
+    {
+      "name": "BSL / SeaCAD galvo (DBK2JP, 110 mm lens)",
+      "vendor": "BSL",
+      "fw": "plugin",
+      "driver": "org.kizamubeam.driver.bsl-galvo",
+      "conn": "usb",
+      "bedW": 110,
+      "bedH": 110
+    }
+  ],
+  "plugins": [
+    {
+      "id": "org.kizamubeam.driver.bsl-galvo",
+      "type": "driver",
+      "api": 1,
+      "version": 1,
+      "runtime": "js",
+      "code": "@dist/driver.js",
+      "params": [],
+      "driver": {
+        "api": 1,
+        "experimental": true,
+        "transport": {
+          "kinds": [
+            "usb"
+          ],
+          "usb": {
+            "ids": [
+              {
+                "vid": "04b4",
+                "pid": "1004"
+              }
+            ],
+            "out": "06",
+            "in": "88",
+            "readBytes": 64,
+            "endpoints": [
+              "02"
+            ],
+            "clearHalt": true
+          }
+        },
+        "pollMs": 500,
+        "startGraceMs": 3000,
+        "stopSequence": "020800000000000000000000",
+        "capabilities": [
+          "status",
+          "jog",
+          "move",
+          "home",
+          "frame",
+          "job"
+        ],
+        "file": {
+          "ext": "bin",
+          "label": "DBK2JP command stream (12-byte commands)"
+        },
+        "settings": [
+          {
+            "key": "source",
+            "type": "enum",
+            "options": [
+              [
+                "fiber",
+                "source.fiber"
+              ],
+              [
+                "co2",
+                "source.co2"
+              ],
+              [
+                "uv",
+                "source.uv"
+              ]
+            ],
+            "def": "fiber"
+          },
+          {
+            "key": "frequency",
+            "type": "number",
+            "min": 1,
+            "max": 40,
+            "def": 20
+          },
+          {
+            "key": "pulseWidth",
+            "type": "number",
+            "min": 0,
+            "max": 65535,
+            "def": 0
+          },
+          {
+            "key": "jumpSpeed",
+            "type": "number",
+            "min": 1,
+            "max": 20000,
+            "def": 2000
+          },
+          {
+            "key": "lightSpeed",
+            "type": "number",
+            "min": 1,
+            "max": 20000,
+            "def": 3000
+          },
+          {
+            "key": "laserOffDelay",
+            "type": "number",
+            "min": 0,
+            "max": 65535,
+            "def": 100
+          },
+          {
+            "key": "frameLoops",
+            "type": "number",
+            "min": 1,
+            "max": 1000,
+            "def": 10
+          },
+          {
+            "key": "flipX",
+            "type": "bool",
+            "def": false
+          },
+          {
+            "key": "flipY",
+            "type": "bool",
+            "def": true
+          },
+          {
+            "key": "swapXY",
+            "type": "bool",
+            "def": true
+          }
+        ]
+      },
+      "texts": {
+        "en": {
+          "name": "BSL / SeaCAD DBK2JP galvo (experimental)",
+          "source": "Laser source",
+          "source.fiber": "Fiber",
+          "source.co2": "CO2",
+          "source.uv": "UV",
+          "frequency": "Pulse frequency (kHz)",
+          "pulseWidth": "Fiber: MOPA pulse width (ns, 0 = off)",
+          "jumpSpeed": "Jump speed (mm/s)",
+          "lightSpeed": "Red pointer speed (mm/s)",
+          "laserOffDelay": "Laser off delay (µs)",
+          "frameLoops": "Frame: rounds of the red pointer",
+          "flipX": "Mirror X",
+          "flipY": "Mirror Y",
+          "swapXY": "Swap X and Y"
+        },
+        "de": {
+          "name": "BSL / SeaCAD DBK2JP Galvo (experimentell)",
+          "source": "Laserquelle",
+          "source.fiber": "Faser",
+          "source.co2": "CO2",
+          "source.uv": "UV",
+          "frequency": "Pulsfrequenz (kHz)",
+          "pulseWidth": "Faser: MOPA-Pulsbreite (ns, 0 = aus)",
+          "jumpSpeed": "Sprunggeschwindigkeit (mm/s)",
+          "lightSpeed": "Geschwindigkeit des Ziellichts (mm/s)",
+          "laserOffDelay": "Laser-aus-Verzögerung (µs)",
+          "frameLoops": "Rahmen: Runden des Ziellichts",
+          "flipX": "X spiegeln",
+          "flipY": "Y spiegeln",
+          "swapXY": "X und Y tauschen"
+        },
+        "it": {
+          "name": "BSL / SeaCAD DBK2JP galvo (sperimentale)",
+          "source": "Sorgente laser",
+          "source.fiber": "Fibra",
+          "source.co2": "CO2",
+          "source.uv": "UV",
+          "frequency": "Frequenza d'impulso (kHz)",
+          "pulseWidth": "Fibra: larghezza d'impulso MOPA (ns, 0 = spenta)",
+          "jumpSpeed": "Velocità di salto (mm/s)",
+          "lightSpeed": "Velocità del puntatore rosso (mm/s)",
+          "laserOffDelay": "Ritardo di spegnimento laser (µs)",
+          "frameLoops": "Frame: giri del puntatore rosso",
+          "flipX": "Specchia X",
+          "flipY": "Specchia Y",
+          "swapXY": "Scambia X e Y"
+        }
+      }
+    }
+  ]
+}

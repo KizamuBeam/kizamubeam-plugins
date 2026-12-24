@@ -742,6 +742,12 @@ export interface DriverStep {
   replyBytes?: number;
   /** Wait at most this long for the reply (default 500, at most 10000) */
   replyMs?: number;
+  /** USB: write on this endpoint (hex, listed in transport.usb.endpoints) instead of transport.usb.out */
+  ep?: string;
+  /** USB: read the reply from this endpoint (hex) instead of transport.usb.in */
+  replyEp?: string;
+  /** Pause after the step (at most 2000), e.g. for a chip that needs time per command */
+  delayMs?: number;
 }
 
 /** Stop and acknowledgement bytes for this connection, only in the answer to connect */
@@ -768,12 +774,34 @@ export type DriverCommand =
 /**
  * One operation of a job program, run by the app in order; Stop works between any two and inside every wait.
  * send: write; read: read up to n bytes and drop them; expect: read until the bytes arrive (fail on a reject or
- * after ms); poll: write and read until reply[at] & mask == value (or != with not); delayMs: wait.
+ * after ms); poll: write and read until reply[at] & mask == value (or != with not); packet: a packet the controller
+ * confirms through its status (written again on a resend code); delayMs: wait. On USB, ep names another endpoint.
  */
 export type DriverOp =
-  | { send: string }
-  | { read: number; ms?: number }
-  | { expect: string; ms: number; reject?: string[]; error?: string }
+  | { send: string; ep?: string }
+  | { read: number; ms?: number; ep?: string }
+  | { expect: string; ms: number; reject?: string[]; error?: string; ep?: string }
+  | {
+      /** The packet (hex) */
+      packet: string;
+      ep?: string;
+      /** The status request */
+      poll: DriverStep & { replyBytes: number };
+      /** Byte of the reply that holds the status code */
+      at: number;
+      /** Codes that let the packet go (and confirm it) */
+      ready: number[];
+      /** Codes that ask for it again (bad checksum); before the write: the previous packet again */
+      resend?: number[];
+      /** Codes that end the job */
+      fail?: number[];
+      /** Times a packet is written again (default 3, at most 10) */
+      retries?: number;
+      everyMs?: number;
+      /** Longest wait for a code, each time */
+      ms: number;
+      error?: string;
+    }
   | {
       poll: DriverStep & { replyBytes: number };
       /** Wait for reply[at] & mask == value … */
@@ -784,6 +812,8 @@ export type DriverOp =
       state?: 'Idle' | 'Run' | 'Hold' | 'Alarm' | 'Home';
       /** Wait until the bits differ from value instead */
       not?: boolean;
+      /** Codes at reply[at] (unmasked) that end the job at once (with at/value only) */
+      fail?: number[];
       /** Each reply is also decoded as status and shown, pause and resume work while waiting, ms up to 24 h */
       live?: boolean;
       everyMs?: number;
@@ -795,7 +825,8 @@ export type DriverProgram = { program: (DriverOp | DriverOpDelay)[] };
 
 /**
  * Answer to a command: one write, several (steps), or null when the driver doesn't support it. connect and jobEnd
- * may have up to 8192 steps, the others 16; frame may also answer with a program.
+ * may have up to 8192 steps, the others 16; frame, jog, move, home, pause, resume and jobEnd may also answer with a
+ * program.
  */
 export type DriverEncoded = ((DriverStep | { steps: DriverStep[] }) & { session?: DriverSession }) | DriverProgram | null;
 
@@ -850,7 +881,10 @@ export interface Driver {
    * The whole job as one byte string, as packets the app writes one by one (each acknowledged), or as a program
    * for controllers that take a job through a conversation (not for transport "file": that wants data)
    */
-  encodeJob?(job: DriverJob): { data: string } | { packets: string[] } | DriverProgram;
+  encodeJob?(job: DriverJob): ({ data: string } | { packets: string[] } | DriverProgram) & {
+    /** Controllers without status: how long the job runs after it was written (ms); the app waits that long */
+    estimatedMs?: number;
+  };
 }
 
 /** Register a driver's functions with the app */

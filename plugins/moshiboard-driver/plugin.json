@@ -1,0 +1,135 @@
+{
+  "format": "kizamubeam-pack",
+  "formatVersion": 2,
+  "id": "org.kizamubeam.moshiboard-driver",
+  "version": "0.1.0",
+  "minApp": "2.9.37",
+  "name": {
+    "en": "Moshiboard driver (experimental)",
+    "de": "Moshiboard-Treiber (experimentell)",
+    "it": "Driver Moshiboard (sperimentale)"
+  },
+  "description": {
+    "en": "Driver for CO2 lasers with a Moshiboard (MS10105 V4.xx, the board MoshiDraw drives), directly over USB: home, jog, move, frame and vector jobs. Power is set on the machine's knob, the board has no software power control and no pause. Protocol ported from EtchRay (after MeerK40t); not yet tested on a board, so the laser stays locked until you unlock it for the device. Windows needs the WinUSB driver (Zadig) instead of the CH341 driver.",
+    "de": "Treiber für CO2-Laser mit Moshiboard (MS10105 V4.xx, die Karte, die MoshiDraw steuert), direkt über USB: Referenzfahrt, Joggen, Fahren, Rahmen und Vektor-Jobs. Die Leistung stellst du am Drehknopf der Maschine ein, die Karte kennt keine Leistungssteuerung per Software und keine Pause. Protokoll aus EtchRay übernommen (nach MeerK40t); noch nicht an einer Karte getestet, deshalb bleibt der Laser gesperrt, bis du ihn für das Gerät freigibst. Windows braucht statt des CH341-Treibers den WinUSB-Treiber (Zadig).",
+    "it": "Driver per laser CO2 con scheda Moshiboard (MS10105 V4.xx, quella che pilota MoshiDraw), direttamente via USB: homing, jog, spostamento, frame e lavori vettoriali. La potenza si regola con la manopola della macchina: la scheda non ha controllo della potenza via software né pausa. Protocollo ripreso da EtchRay (da MeerK40t); non ancora provato su una scheda, quindi il laser resta bloccato finché non lo sblocchi per il dispositivo. Windows richiede il driver WinUSB (Zadig) al posto di quello CH341."
+  },
+  "author": "KizamuBeam (protocol: EtchRay by Walter Senekal, after MeerK40t; GPL-3.0-or-later)",
+  "homepage": "https://github.com/KizamuBeam/kizamubeam-plugins/tree/main/plugins/moshiboard-driver",
+  "build": [
+    {
+      "esbuild": "src/index.ts",
+      "out": "dist/driver.js"
+    }
+  ],
+  "devices": [
+    {
+      "name": "Moshiboard CO2 laser (MS10105)",
+      "vendor": "Moshiboard",
+      "fw": "plugin",
+      "driver": "org.kizamubeam.driver.moshiboard",
+      "conn": "usb",
+      "bedW": 300,
+      "bedH": 200
+    }
+  ],
+  "plugins": [
+    {
+      "id": "org.kizamubeam.driver.moshiboard",
+      "type": "driver",
+      "api": 1,
+      "version": 1,
+      "runtime": "js",
+      "code": "@dist/driver.js",
+      "params": [],
+      "driver": {
+        "api": 1,
+        "experimental": true,
+        "transport": {
+          "kinds": [
+            "usb"
+          ],
+          "usb": {
+            "ids": [
+              {
+                "vid": "1a86",
+                "pid": "5512"
+              }
+            ],
+            "out": "02",
+            "in": "82",
+            "readBytes": 64,
+            "init": [
+              {
+                "request": "b1",
+                "value": 258
+              }
+            ]
+          }
+        },
+        "pollMs": 250,
+        "startGraceMs": 3000,
+        "stopSequence": "a708",
+        "capabilities": [
+          "status",
+          "jog",
+          "move",
+          "home",
+          "frame",
+          "job"
+        ],
+        "file": {
+          "ext": "mos",
+          "label": "Moshiboard programs"
+        },
+        "settings": [
+          {
+            "key": "travelSpeed",
+            "type": "number",
+            "min": 1,
+            "max": 256,
+            "def": 40
+          },
+          {
+            "key": "flipX",
+            "type": "bool",
+            "def": false
+          },
+          {
+            "key": "flipY",
+            "type": "bool",
+            "def": false
+          },
+          {
+            "key": "swapXY",
+            "type": "bool",
+            "def": false
+          }
+        ]
+      },
+      "texts": {
+        "en": {
+          "name": "Moshiboard MS10105 (experimental)",
+          "travelSpeed": "Travel speed (mm/s)",
+          "flipX": "Mirror X",
+          "flipY": "Mirror Y",
+          "swapXY": "Swap X and Y"
+        },
+        "de": {
+          "name": "Moshiboard MS10105 (experimentell)",
+          "travelSpeed": "Eilganggeschwindigkeit (mm/s)",
+          "flipX": "X spiegeln",
+          "flipY": "Y spiegeln",
+          "swapXY": "X und Y tauschen"
+        },
+        "it": {
+          "name": "Moshiboard MS10105 (sperimentale)",
+          "travelSpeed": "Velocità di spostamento (mm/s)",
+          "flipX": "Specchia X",
+          "flipY": "Specchia Y",
+          "swapXY": "Scambia X e Y"
+        }
+      }
+    }
+  ]
+}

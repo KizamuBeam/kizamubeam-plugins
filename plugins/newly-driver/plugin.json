@@ -1,0 +1,183 @@
+{
+  "format": "kizamubeam-pack",
+  "formatVersion": 2,
+  "id": "org.kizamubeam.newly-driver",
+  "version": "0.1.0",
+  "minApp": "2.9.37",
+  "name": {
+    "en": "NewlyDraw driver (experimental)",
+    "de": "NewlyDraw-Treiber (experimentell)",
+    "it": "Driver NewlyDraw (sperimentale)"
+  },
+  "description": {
+    "en": "Driver for CO2 lasers with a Newly board (the one NewlyDraw drives), directly over USB: home, jog, move, frame with the laser off, pause and resume, vector jobs with power per layer. The board reports neither position nor status, so a job counts as done after the driver's time estimate. Protocol ported from EtchRay (after MeerK40t); not yet tested on a board, so the laser stays locked until you unlock it for the device. Windows needs the WinUSB driver (Zadig).",
+    "de": "Treiber für CO2-Laser mit Newly-Karte (die Karte, die NewlyDraw steuert), direkt über USB: Referenzfahrt, Joggen, Fahren, Rahmen mit ausgeschaltetem Laser, Pause und Fortsetzen, Vektor-Jobs mit Leistung je Layer. Die Karte meldet weder Position noch Status, deshalb gilt ein Job nach der Zeitschätzung des Treibers als fertig. Protokoll aus EtchRay übernommen (nach MeerK40t); noch nicht an einer Karte getestet, deshalb bleibt der Laser gesperrt, bis du ihn für das Gerät freigibst. Windows braucht den WinUSB-Treiber (Zadig).",
+    "it": "Driver per laser CO2 con scheda Newly (quella che pilota NewlyDraw), direttamente via USB: homing, jog, spostamento, frame a laser spento, pausa e ripresa, lavori vettoriali con potenza per layer. La scheda non comunica né posizione né stato, quindi un lavoro risulta finito dopo la stima del tempo del driver. Protocollo ripreso da EtchRay (da MeerK40t); non ancora provato su una scheda, quindi il laser resta bloccato finché non lo sblocchi per il dispositivo. Windows richiede il driver WinUSB (Zadig)."
+  },
+  "author": "KizamuBeam (protocol: EtchRay by Walter Senekal, after MeerK40t; GPL-3.0-or-later)",
+  "homepage": "https://github.com/KizamuBeam/kizamubeam-plugins/tree/main/plugins/newly-driver",
+  "build": [
+    {
+      "esbuild": "src/index.ts",
+      "out": "dist/driver.js"
+    }
+  ],
+  "devices": [
+    {
+      "name": "Newly CO2 laser (NewlyDraw)",
+      "vendor": "Newly",
+      "fw": "plugin",
+      "driver": "org.kizamubeam.driver.newly",
+      "conn": "usb",
+      "bedW": 300,
+      "bedH": 200
+    }
+  ],
+  "plugins": [
+    {
+      "id": "org.kizamubeam.driver.newly",
+      "type": "driver",
+      "api": 1,
+      "version": 1,
+      "runtime": "js",
+      "code": "@dist/driver.js",
+      "params": [],
+      "driver": {
+        "api": 1,
+        "experimental": true,
+        "transport": {
+          "kinds": [
+            "usb"
+          ],
+          "usb": {
+            "ids": [
+              {
+                "vid": "0471",
+                "pid": "0999"
+              }
+            ],
+            "out": "02",
+            "in": "82",
+            "readBytes": 64,
+            "announce": {
+              "out": "01",
+              "in": "81",
+              "bytes": 2,
+              "ok": "01",
+              "retries": 10
+            }
+          }
+        },
+        "pollMs": 500,
+        "stopSequence": "5a5a5a46696c65303b5a513b5a45443b",
+        "capabilities": [
+          "jog",
+          "move",
+          "home",
+          "pause",
+          "frame",
+          "job"
+        ],
+        "file": {
+          "ext": "txt",
+          "label": "Newly command stream"
+        },
+        "settings": [
+          {
+            "key": "maxPower",
+            "type": "number",
+            "min": 1,
+            "max": 100,
+            "def": 20
+          },
+          {
+            "key": "movingSpeed",
+            "type": "number",
+            "min": 1,
+            "max": 1000,
+            "def": 100
+          },
+          {
+            "key": "pwm",
+            "type": "bool",
+            "def": false
+          },
+          {
+            "key": "pwmFrequency",
+            "type": "number",
+            "min": 1,
+            "max": 255,
+            "def": 2
+          },
+          {
+            "key": "cutDc",
+            "type": "number",
+            "min": 0,
+            "max": 255,
+            "def": 100
+          },
+          {
+            "key": "moveDc",
+            "type": "number",
+            "min": 0,
+            "max": 255,
+            "def": 100
+          },
+          {
+            "key": "flipX",
+            "type": "bool",
+            "def": false
+          },
+          {
+            "key": "flipY",
+            "type": "bool",
+            "def": false
+          },
+          {
+            "key": "swapXY",
+            "type": "bool",
+            "def": false
+          }
+        ]
+      },
+      "texts": {
+        "en": {
+          "name": "Newly / NewlyDraw (experimental)",
+          "maxPower": "Power at 100 % (%)",
+          "movingSpeed": "Travel and frame speed (mm/s)",
+          "pwm": "PWM",
+          "pwmFrequency": "PWM frequency (kHz)",
+          "cutDc": "Cutting current (VP)",
+          "moveDc": "Moving current (VK)",
+          "flipX": "Mirror X",
+          "flipY": "Mirror Y",
+          "swapXY": "Swap X and Y"
+        },
+        "de": {
+          "name": "Newly / NewlyDraw (experimentell)",
+          "maxPower": "Leistung bei 100 % (%)",
+          "movingSpeed": "Eilgang- und Rahmengeschwindigkeit (mm/s)",
+          "pwm": "PWM",
+          "pwmFrequency": "PWM-Frequenz (kHz)",
+          "cutDc": "Schneidstrom (VP)",
+          "moveDc": "Fahrstrom (VK)",
+          "flipX": "X spiegeln",
+          "flipY": "Y spiegeln",
+          "swapXY": "X und Y tauschen"
+        },
+        "it": {
+          "name": "Newly / NewlyDraw (sperimentale)",
+          "maxPower": "Potenza al 100 % (%)",
+          "movingSpeed": "Velocità di spostamento e frame (mm/s)",
+          "pwm": "PWM",
+          "pwmFrequency": "Frequenza PWM (kHz)",
+          "cutDc": "Corrente di taglio (VP)",
+          "moveDc": "Corrente di movimento (VK)",
+          "flipX": "Specchia X",
+          "flipY": "Specchia Y",
+          "swapXY": "Scambia X e Y"
+        }
+      }
+    }
+  ]
+}

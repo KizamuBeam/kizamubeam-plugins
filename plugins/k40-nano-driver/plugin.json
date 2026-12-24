@@ -1,0 +1,185 @@
+{
+  "format": "kizamubeam-pack",
+  "formatVersion": 2,
+  "id": "org.kizamubeam.k40-nano-driver",
+  "version": "0.1.0",
+  "minApp": "2.9.37",
+  "name": {
+    "en": "K40 driver: Lihuiyu M2/M3 Nano (experimental)",
+    "de": "K40-Treiber: Lihuiyu M2/M3 Nano (experimentell)",
+    "it": "Driver K40: Lihuiyu M2/M3 Nano (sperimentale)"
+  },
+  "description": {
+    "en": "Driver for stock K40 CO2 lasers with a Lihuiyu M2 or M3 Nano board (LHYMICRO-GL), directly over USB: home, jog, move, frame, pause and resume, vector jobs, hardware PWM power on the M3 Nano, and .egv files for K40 Whisperer and MeerK40t. Protocol ported from EtchRay (after Tlaku and MeerK40t); not yet tested on a board, so the laser stays locked until you unlock it for the device. Windows needs the WinUSB driver (Zadig) instead of the CH341 driver.",
+    "de": "Treiber für K40-CO2-Laser mit Lihuiyu-M2- oder -M3-Nano-Karte (LHYMICRO-GL), direkt über USB: Referenzfahrt, Joggen, Fahren, Rahmen, Pause und Fortsetzen, Vektor-Jobs, Hardware-PWM-Leistung an der M3 Nano und .egv-Dateien für K40 Whisperer und MeerK40t. Protokoll aus EtchRay übernommen (nach Tlaku und MeerK40t); noch nicht an einer Karte getestet, deshalb bleibt der Laser gesperrt, bis du ihn für das Gerät freigibst. Windows braucht statt des CH341-Treibers den WinUSB-Treiber (Zadig).",
+    "it": "Driver per laser CO2 K40 con scheda Lihuiyu M2 o M3 Nano (LHYMICRO-GL), direttamente via USB: homing, jog, spostamento, frame, pausa e ripresa, lavori vettoriali, potenza PWM hardware sulla M3 Nano e file .egv per K40 Whisperer e MeerK40t. Protocollo ripreso da EtchRay (da Tlaku e MeerK40t); non ancora provato su una scheda, quindi il laser resta bloccato finché non lo sblocchi per il dispositivo. Windows richiede il driver WinUSB (Zadig) al posto di quello CH341."
+  },
+  "author": "KizamuBeam (protocol: EtchRay by Walter Senekal, after Tlaku and MeerK40t; GPL-3.0-or-later)",
+  "homepage": "https://github.com/KizamuBeam/kizamubeam-plugins/tree/main/plugins/k40-nano-driver",
+  "build": [
+    {
+      "esbuild": "src/index.ts",
+      "out": "dist/driver.js"
+    }
+  ],
+  "devices": [
+    {
+      "name": "K40 (Lihuiyu M2 Nano)",
+      "vendor": "K40",
+      "fw": "plugin",
+      "driver": "org.kizamubeam.driver.k40-nano",
+      "conn": "usb",
+      "bedW": 300,
+      "bedH": 200
+    }
+  ],
+  "plugins": [
+    {
+      "id": "org.kizamubeam.driver.k40-nano",
+      "type": "driver",
+      "api": 1,
+      "version": 1,
+      "runtime": "js",
+      "code": "@dist/driver.js",
+      "params": [],
+      "driver": {
+        "api": 1,
+        "experimental": true,
+        "transport": {
+          "kinds": [
+            "usb"
+          ],
+          "usb": {
+            "ids": [
+              {
+                "vid": "1a86",
+                "pid": "5512"
+              }
+            ],
+            "out": "02",
+            "in": "82",
+            "readBytes": 64,
+            "init": [
+              {
+                "request": "b1",
+                "value": 258
+              }
+            ]
+          }
+        },
+        "pollMs": 250,
+        "startGraceMs": 3000,
+        "stopSequence": "a600494646464646464646464646464646464646464646464646464646464646a682a600495553315046464646464646464646464646464646464646464646464646a615",
+        "capabilities": [
+          "status",
+          "jog",
+          "move",
+          "home",
+          "pause",
+          "job"
+        ],
+        "file": {
+          "ext": "egv",
+          "label": "LHYMICRO-GL (K40 Whisperer, MeerK40t)"
+        },
+        "settings": [
+          {
+            "key": "board",
+            "type": "enum",
+            "options": [
+              [
+                "M2",
+                "board.M2"
+              ],
+              [
+                "M3",
+                "board.M3"
+              ],
+              [
+                "M1",
+                "board.M1"
+              ],
+              [
+                "M",
+                "board.M"
+              ],
+              [
+                "B2",
+                "board.B2"
+              ],
+              [
+                "B1",
+                "board.B1"
+              ],
+              [
+                "B",
+                "board.B"
+              ],
+              [
+                "A",
+                "board.A"
+              ]
+            ],
+            "def": "M2"
+          },
+          {
+            "key": "pwm",
+            "type": "bool",
+            "def": false
+          },
+          {
+            "key": "powerScale",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "def": 30
+          }
+        ]
+      },
+      "texts": {
+        "en": {
+          "name": "K40 Lihuiyu M2/M3 Nano (experimental)",
+          "board": "Board",
+          "board.M2": "M2 Nano",
+          "board.M3": "M3 Nano",
+          "board.M1": "M1",
+          "board.M": "M",
+          "board.B2": "B2",
+          "board.B1": "B1",
+          "board.B": "B",
+          "board.A": "A",
+          "pwm": "M3 Nano: power by hardware PWM",
+          "powerScale": "PWM: power at 100 % (%)"
+        },
+        "de": {
+          "name": "K40 Lihuiyu M2/M3 Nano (experimentell)",
+          "board": "Karte",
+          "board.M2": "M2 Nano",
+          "board.M3": "M3 Nano",
+          "board.M1": "M1",
+          "board.M": "M",
+          "board.B2": "B2",
+          "board.B1": "B1",
+          "board.B": "B",
+          "board.A": "A",
+          "pwm": "M3 Nano: Leistung per Hardware-PWM",
+          "powerScale": "PWM: Leistung bei 100 % (%)"
+        },
+        "it": {
+          "name": "K40 Lihuiyu M2/M3 Nano (sperimentale)",
+          "board": "Scheda",
+          "board.M2": "M2 Nano",
+          "board.M3": "M3 Nano",
+          "board.M1": "M1",
+          "board.M": "M",
+          "board.B2": "B2",
+          "board.B1": "B1",
+          "board.B": "B",
+          "board.A": "A",
+          "pwm": "M3 Nano: potenza con PWM hardware",
+          "powerScale": "PWM: potenza al 100 % (%)"
+        }
+      }
+    }
+  ]
+}
