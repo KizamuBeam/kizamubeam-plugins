@@ -1,0 +1,590 @@
+{
+  "format": "kizamubeam-pack",
+  "formatVersion": 2,
+  "id": "org.kizamubeam.pillow-box",
+  "version": "1.0.0",
+  "minApp": "2.9.33",
+  "name": {
+    "en": "Pillow box",
+    "de": "Kissenbox",
+    "it": "Scatola a cuscino",
+    "es": "Caja almohada",
+    "pt-BR": "Caixa travesseiro",
+    "zh-Hans": "枕形盒"
+  },
+  "description": {
+    "en": "Pillow box net from paper or card: two panels with curved end folds, glue tab and optional window.",
+    "de": "Zuschnitt einer Kissenbox aus Papier oder Karton: zwei Felder mit gebogenen Endfalzen, Klebelasche und Fenster.",
+    "it": "Sviluppo di una scatola a cuscino in carta o cartoncino: due pannelli con pieghe curve, aletta di colla e finestra opzionale.",
+    "es": "Plantilla de caja almohada de papel o cartulina: dos paneles con pliegues curvos, pestaña de pegado y ventana opcional.",
+    "pt-BR": "Planificação de caixa travesseiro em papel ou cartão: dois painéis com dobras curvas, aba de cola e janela opcional.",
+    "zh-Hans": "纸或卡纸枕形盒展开图：两个面板带弧形端部折线、粘贴舌和可选窗口。"
+  },
+  "author": "KizamuBeam",
+  "homepage": "https://github.com/KizamuBeam/kizamubeam-plugins/tree/main/plugins/pillow-box",
+  "build": [
+    {
+      "esbuild": "src/index.ts",
+      "out": "dist/pillow-box.js"
+    }
+  ],
+  "plugins": [
+    {
+      "id": "org.kizamubeam.pillow-box",
+      "type": "generator",
+      "kind": "part",
+      "category": "box",
+      "api": 1,
+      "version": 1,
+      "runtime": "js",
+      "code": "@dist/pillow-box.js",
+      "icon": "box",
+      "host": [
+        "hinge"
+      ],
+      "context": [
+        "workArea"
+      ],
+      "dialog": {
+        "version": 1
+      },
+      "params": [
+        {
+          "key": "material",
+          "type": "enum",
+          "options": [
+            [
+              "paper",
+              "material.paper"
+            ],
+            [
+              "wood",
+              "material.wood"
+            ]
+          ],
+          "def": "paper",
+          "title": "material.title"
+        },
+        {
+          "key": "width",
+          "type": "length",
+          "min": 20,
+          "max": 400,
+          "def": 70,
+          "title": "width.title"
+        },
+        {
+          "key": "length",
+          "type": "length",
+          "min": 20,
+          "max": 600,
+          "def": 110,
+          "title": "length.title"
+        },
+        {
+          "key": "depth",
+          "type": "length",
+          "min": 3,
+          "max": 200,
+          "def": 16,
+          "title": "depth.title"
+        },
+        {
+          "key": "glue",
+          "type": "length",
+          "min": 5,
+          "max": 50,
+          "def": 12
+        },
+        {
+          "key": "folds",
+          "type": "enum",
+          "options": [
+            [
+              "score",
+              "folds.score"
+            ],
+            [
+              "perforate",
+              "folds.perforate"
+            ],
+            [
+              "none",
+              "folds.none"
+            ]
+          ],
+          "def": "score",
+          "title": "folds.title",
+          "showIf": {
+            "eq": [
+              "material",
+              "paper"
+            ]
+          }
+        },
+        {
+          "key": "dash",
+          "type": "length",
+          "min": 0.5,
+          "max": 20,
+          "def": 3,
+          "showIf": {
+            "and": [
+              {
+                "eq": [
+                  "material",
+                  "paper"
+                ]
+              },
+              {
+                "eq": [
+                  "folds",
+                  "perforate"
+                ]
+              }
+            ]
+          },
+          "advanced": true
+        },
+        {
+          "key": "gap",
+          "type": "length",
+          "min": 0.3,
+          "max": 20,
+          "def": 1.5,
+          "showIf": {
+            "and": [
+              {
+                "eq": [
+                  "material",
+                  "paper"
+                ]
+              },
+              {
+                "eq": [
+                  "folds",
+                  "perforate"
+                ]
+              }
+            ]
+          },
+          "advanced": true
+        },
+        {
+          "key": "window",
+          "type": "enum",
+          "options": [
+            [
+              "none",
+              "window.none"
+            ],
+            [
+              "circle",
+              "window.circle"
+            ],
+            [
+              "heart",
+              "window.heart"
+            ],
+            [
+              "rect",
+              "window.rect"
+            ]
+          ],
+          "def": "none"
+        },
+        {
+          "key": "windowSize",
+          "type": "length",
+          "min": 5,
+          "max": 300,
+          "def": 30,
+          "showIf": {
+            "ne": [
+              "window",
+              "none"
+            ]
+          }
+        },
+        {
+          "key": "hingeKind",
+          "type": "enum",
+          "options": [
+            [
+              "diamond",
+              "hingeKind.diamond"
+            ],
+            [
+              "honeycomb",
+              "hingeKind.honeycomb"
+            ],
+            [
+              "cross",
+              "hingeKind.cross"
+            ],
+            [
+              "straight",
+              "hingeKind.straight"
+            ],
+            [
+              "wave",
+              "hingeKind.wave"
+            ]
+          ],
+          "def": "diamond",
+          "title": "hingeKind.title",
+          "showIf": {
+            "eq": [
+              "material",
+              "wood"
+            ]
+          }
+        },
+        {
+          "key": "cutLength",
+          "type": "length",
+          "min": 3,
+          "max": 60,
+          "def": 12,
+          "showIf": {
+            "eq": [
+              "material",
+              "wood"
+            ]
+          }
+        },
+        {
+          "key": "bridge",
+          "type": "length",
+          "min": 0.5,
+          "max": 10,
+          "def": 2,
+          "showIf": {
+            "eq": [
+              "material",
+              "wood"
+            ]
+          }
+        },
+        {
+          "key": "spacing",
+          "type": "length",
+          "min": 0.5,
+          "max": 10,
+          "def": 1.2,
+          "showIf": {
+            "eq": [
+              "material",
+              "wood"
+            ]
+          }
+        },
+        {
+          "key": "margin",
+          "type": "length",
+          "min": 1,
+          "max": 20,
+          "def": 3,
+          "showIf": {
+            "eq": [
+              "material",
+              "wood"
+            ]
+          },
+          "advanced": true
+        }
+      ],
+      "previewImage": "@preview.png",
+      "texts": {
+        "en": {
+          "name": "Pillow box",
+          "desc": "Pillow box net from paper or card: two panels with curved end folds, glue tab and optional window.",
+          "keys": "pillow box gift packaging dieline paper card favour",
+          "width": "Panel width",
+          "width.title": "Width of one of the two panels: the width of the closed box.",
+          "length": "Length",
+          "length.title": "Length of the straight side folds, between the curved ends.",
+          "depth": "End curve depth",
+          "depth.title": "How far each end arc bulges: deeper arcs give a fatter pillow. At most half the panel width.",
+          "material": "Material",
+          "material.title": "Paper or card folds along fold lines. Rigid sheet (thin plywood up to about 3 mm) gets living hinge cuts over the whole net instead.",
+          "material.paper": "Paper or card",
+          "material.wood": "Rigid (wood) with living hinge",
+          "hingeKind": "Hinge pattern",
+          "hingeKind.title": "Diamonds, honeycomb and crosses bend in more than one direction, as the pillow ends need.",
+          "hingeKind.diamond": "Diamonds",
+          "hingeKind.honeycomb": "Honeycomb",
+          "hingeKind.cross": "Crosses",
+          "hingeKind.straight": "Straight cuts",
+          "hingeKind.wave": "Waves",
+          "cutLength": "Cut length",
+          "bridge": "Bridge",
+          "spacing": "Row distance",
+          "margin": "Distance from the edge",
+          "info.hinge": "Living hinge",
+          "glue": "Glue tab",
+          "window": "Window",
+          "window.none": "None",
+          "window.circle": "Circle",
+          "window.heart": "Heart",
+          "window.rect": "Rectangle",
+          "windowSize": "Window size",
+          "depth-too-large": "The arc depth can be at most {max} mm (half the panel width).",
+          "window-too-large": "The window can be at most {max} mm.",
+          "info.closed": "Closed box (approx.)",
+          "folds": "Fold lines",
+          "folds.title": "Scored: engraved lightly on a separate layer. Perforated: short cuts with bridges. None: fold by hand.",
+          "folds.score": "Scored (own layer)",
+          "folds.perforate": "Perforated",
+          "folds.none": "None",
+          "dash": "Cut length",
+          "gap": "Bridge length",
+          "dash-long": "The perforation has only a few cuts: shorten cut or bridge length.",
+          "too-big": "The net ({w} × {h} mm) is larger than the work area ({aw} × {ah} mm).",
+          "info.net": "Flat net",
+          "info.folds": "Fold lines"
+        },
+        "de": {
+          "name": "Kissenbox",
+          "desc": "Zuschnitt einer Kissenbox aus Papier oder Karton: zwei Felder mit gebogenen Endfalzen, Klebelasche und Fenster.",
+          "keys": "Kissenbox Geschenk Verpackung Schachtel Papier Karton Gastgeschenk",
+          "width": "Feldbreite",
+          "width.title": "Breite eines der beiden Felder: die Breite der geschlossenen Box.",
+          "length": "Länge",
+          "length.title": "Länge der geraden Seitenfalze zwischen den gebogenen Enden.",
+          "depth": "Bogentiefe",
+          "depth.title": "Wie weit jeder Endbogen ausbaucht: tiefere Bögen geben ein dickeres Kissen. Höchstens die halbe Feldbreite.",
+          "material": "Material",
+          "material.title": "Papier oder Karton wird an Falzlinien gefalzt. Starres Material (dünnes Sperrholz bis etwa 3 mm) bekommt stattdessen Biegeschnitte über den ganzen Zuschnitt.",
+          "material.paper": "Papier oder Karton",
+          "material.wood": "Starr (Holz) mit Biegeschnitten",
+          "hingeKind": "Biegemuster",
+          "hingeKind.title": "Rauten, Waben und Kreuze biegen sich in mehr als eine Richtung, wie es die Kissenenden brauchen.",
+          "hingeKind.diamond": "Rauten",
+          "hingeKind.honeycomb": "Waben",
+          "hingeKind.cross": "Kreuze",
+          "hingeKind.straight": "Gerade Schnitte",
+          "hingeKind.wave": "Wellen",
+          "cutLength": "Schnittlänge",
+          "bridge": "Steg",
+          "spacing": "Reihenabstand",
+          "margin": "Abstand vom Rand",
+          "info.hinge": "Biegeschnitte",
+          "glue": "Klebelasche",
+          "window": "Fenster",
+          "window.none": "Keins",
+          "window.circle": "Kreis",
+          "window.heart": "Herz",
+          "window.rect": "Rechteck",
+          "windowSize": "Fenstergröße",
+          "depth-too-large": "Die Bogentiefe darf höchstens {max} mm sein (halbe Feldbreite).",
+          "window-too-large": "Das Fenster darf höchstens {max} mm groß sein.",
+          "info.closed": "Geschlossene Box (ca.)",
+          "folds": "Falzlinien",
+          "folds.title": "Rillen: leicht graviert auf eigenem Layer. Perforiert: kurze Schnitte mit Stegen. Keine: von Hand falzen.",
+          "folds.score": "Rillen (eigener Layer)",
+          "folds.perforate": "Perforiert",
+          "folds.none": "Keine",
+          "dash": "Schnittlänge",
+          "gap": "Steglänge",
+          "dash-long": "Die Perforation hat nur wenige Schnitte: Schnitt- oder Steglänge verkürzen.",
+          "too-big": "Der Zuschnitt ({w} × {h} mm) ist größer als die Arbeitsfläche ({aw} × {ah} mm).",
+          "info.net": "Zuschnitt",
+          "info.folds": "Falzlinien"
+        },
+        "it": {
+          "name": "Scatola a cuscino",
+          "desc": "Sviluppo di una scatola a cuscino in carta o cartoncino: due pannelli con pieghe curve, aletta di colla e finestra opzionale.",
+          "keys": "scatola cuscino regalo confezione carta cartoncino bomboniera",
+          "width": "Larghezza pannello",
+          "width.title": "Larghezza di uno dei due pannelli: la larghezza della scatola chiusa.",
+          "length": "Lunghezza",
+          "length.title": "Lunghezza delle pieghe laterali diritte, tra le estremità curve.",
+          "depth": "Profondità curva",
+          "depth.title": "Quanto sporge ogni arco: archi più profondi danno un cuscino più gonfio. Al massimo metà larghezza del pannello.",
+          "material": "Materiale",
+          "material.title": "Carta o cartoncino si piegano lungo le linee di piega. Il materiale rigido (compensato sottile fino a circa 3 mm) riceve invece tagli flessibili su tutto lo sviluppo.",
+          "material.paper": "Carta o cartoncino",
+          "material.wood": "Rigido (legno) con tagli flessibili",
+          "hingeKind": "Motivo flessibile",
+          "hingeKind.title": "Rombi, nido d’ape e croci si piegano in più direzioni, come serve alle estremità.",
+          "hingeKind.diamond": "Rombi",
+          "hingeKind.honeycomb": "Nido d’ape",
+          "hingeKind.cross": "Croci",
+          "hingeKind.straight": "Tagli dritti",
+          "hingeKind.wave": "Onde",
+          "cutLength": "Lunghezza taglio",
+          "bridge": "Ponte",
+          "spacing": "Distanza file",
+          "margin": "Distanza dal bordo",
+          "info.hinge": "Tagli flessibili",
+          "glue": "Aletta di colla",
+          "window": "Finestra",
+          "window.none": "Nessuna",
+          "window.circle": "Cerchio",
+          "window.heart": "Cuore",
+          "window.rect": "Rettangolo",
+          "windowSize": "Dimensione finestra",
+          "depth-too-large": "La profondità può essere al massimo {max} mm (metà larghezza).",
+          "window-too-large": "La finestra può essere al massimo {max} mm.",
+          "info.closed": "Scatola chiusa (circa)",
+          "folds": "Linee di piega",
+          "folds.title": "Cordonatura: incisa leggermente su un livello a parte. Perforata: tagli brevi con ponti. Nessuna: piega a mano.",
+          "folds.score": "Cordonate (livello proprio)",
+          "folds.perforate": "Perforate",
+          "folds.none": "Nessuna",
+          "dash": "Lunghezza taglio",
+          "gap": "Lunghezza ponte",
+          "dash-long": "La perforazione ha pochi tagli: accorcia taglio o ponte.",
+          "too-big": "Lo sviluppo ({w} × {h} mm) è più grande dell’area di lavoro ({aw} × {ah} mm).",
+          "info.net": "Sviluppo",
+          "info.folds": "Linee di piega"
+        },
+        "es": {
+          "name": "Caja almohada",
+          "desc": "Plantilla de caja almohada de papel o cartulina: dos paneles con pliegues curvos, pestaña de pegado y ventana opcional.",
+          "keys": "caja almohada regalo embalaje papel cartulina detalle",
+          "width": "Ancho del panel",
+          "width.title": "Ancho de uno de los dos paneles: el ancho de la caja cerrada.",
+          "length": "Longitud",
+          "length.title": "Longitud de los pliegues laterales rectos, entre los extremos curvos.",
+          "depth": "Profundidad de la curva",
+          "depth.title": "Cuánto sobresale cada arco: arcos más profundos dan una almohada más gruesa. Como máximo la mitad del ancho del panel.",
+          "material": "Material",
+          "material.title": "El papel o la cartulina se doblan por las líneas de pliegue. El material rígido (contrachapado fino hasta unos 3 mm) lleva en su lugar cortes de bisagra flexible en toda la plantilla.",
+          "material.paper": "Papel o cartulina",
+          "material.wood": "Rígido (madera) con bisagra flexible",
+          "hingeKind": "Patrón de bisagra",
+          "hingeKind.title": "Rombos, panal y cruces se doblan en más de una dirección, como necesitan los extremos.",
+          "hingeKind.diamond": "Rombos",
+          "hingeKind.honeycomb": "Panal",
+          "hingeKind.cross": "Cruces",
+          "hingeKind.straight": "Cortes rectos",
+          "hingeKind.wave": "Ondas",
+          "cutLength": "Longitud de corte",
+          "bridge": "Puente",
+          "spacing": "Distancia entre filas",
+          "margin": "Distancia al borde",
+          "info.hinge": "Bisagra flexible",
+          "glue": "Pestaña de pegado",
+          "window": "Ventana",
+          "window.none": "Ninguna",
+          "window.circle": "Círculo",
+          "window.heart": "Corazón",
+          "window.rect": "Rectángulo",
+          "windowSize": "Tamaño de ventana",
+          "depth-too-large": "La profundidad puede ser como máximo {max} mm (mitad del ancho).",
+          "window-too-large": "La ventana puede medir como máximo {max} mm.",
+          "info.closed": "Caja cerrada (aprox.)",
+          "folds": "Líneas de pliegue",
+          "folds.title": "Hendido: grabado suave en una capa aparte. Perforado: cortes cortos con puentes. Ninguno: doblar a mano.",
+          "folds.score": "Hendidas (capa propia)",
+          "folds.perforate": "Perforadas",
+          "folds.none": "Ninguna",
+          "dash": "Longitud de corte",
+          "gap": "Longitud de puente",
+          "dash-long": "La perforación tiene pocos cortes: acorta el corte o el puente.",
+          "too-big": "La plantilla ({w} × {h} mm) es mayor que el área de trabajo ({aw} × {ah} mm).",
+          "info.net": "Plantilla plana",
+          "info.folds": "Líneas de pliegue"
+        },
+        "pt-BR": {
+          "name": "Caixa travesseiro",
+          "desc": "Planificação de caixa travesseiro em papel ou cartão: dois painéis com dobras curvas, aba de cola e janela opcional.",
+          "keys": "caixa travesseiro presente embalagem papel cartão lembrancinha",
+          "width": "Largura do painel",
+          "width.title": "Largura de um dos dois painéis: a largura da caixa fechada.",
+          "length": "Comprimento",
+          "length.title": "Comprimento das dobras laterais retas, entre as pontas curvas.",
+          "depth": "Profundidade da curva",
+          "depth.title": "Quanto cada arco se projeta: arcos mais fundos dão um travesseiro mais gordo. No máximo metade da largura do painel.",
+          "material": "Material",
+          "material.title": "Papel ou cartão dobra nas linhas de dobra. Material rígido (compensado fino até cerca de 3 mm) recebe cortes de dobradiça viva em toda a planificação.",
+          "material.paper": "Papel ou cartão",
+          "material.wood": "Rígido (madeira) com dobradiça viva",
+          "hingeKind": "Padrão de dobradiça",
+          "hingeKind.title": "Losangos, colmeia e cruzes dobram em mais de uma direção, como as pontas precisam.",
+          "hingeKind.diamond": "Losangos",
+          "hingeKind.honeycomb": "Colmeia",
+          "hingeKind.cross": "Cruzes",
+          "hingeKind.straight": "Cortes retos",
+          "hingeKind.wave": "Ondas",
+          "cutLength": "Comprimento do corte",
+          "bridge": "Ponte",
+          "spacing": "Distância entre fileiras",
+          "margin": "Distância da borda",
+          "info.hinge": "Dobradiça viva",
+          "glue": "Aba de cola",
+          "window": "Janela",
+          "window.none": "Nenhuma",
+          "window.circle": "Círculo",
+          "window.heart": "Coração",
+          "window.rect": "Retângulo",
+          "windowSize": "Tamanho da janela",
+          "depth-too-large": "A profundidade pode ser no máximo {max} mm (metade da largura).",
+          "window-too-large": "A janela pode ter no máximo {max} mm.",
+          "info.closed": "Caixa fechada (aprox.)",
+          "folds": "Linhas de dobra",
+          "folds.title": "Vinco: gravado leve numa camada própria. Perfurado: cortes curtos com pontes. Nenhum: dobrar à mão.",
+          "folds.score": "Vincadas (camada própria)",
+          "folds.perforate": "Perfuradas",
+          "folds.none": "Nenhuma",
+          "dash": "Comprimento do corte",
+          "gap": "Comprimento da ponte",
+          "dash-long": "A perfuração tem poucos cortes: encurte o corte ou a ponte.",
+          "too-big": "A planificação ({w} × {h} mm) é maior que a área de trabalho ({aw} × {ah} mm).",
+          "info.net": "Planificação",
+          "info.folds": "Linhas de dobra"
+        },
+        "zh-Hans": {
+          "name": "枕形盒",
+          "desc": "纸或卡纸枕形盒展开图：两个面板带弧形端部折线、粘贴舌和可选窗口。",
+          "keys": "枕形盒 礼盒 包装 纸盒 卡纸 喜糖盒 pillow box",
+          "width": "面板宽度",
+          "width.title": "两个面板之一的宽度，即合上后盒子的宽度。",
+          "length": "长度",
+          "length.title": "两端弧形之间直侧折线的长度。",
+          "depth": "弧形深度",
+          "depth.title": "每端弧形凸出的深度：越深盒子越鼓。最多为面板宽度的一半。",
+          "material": "材料",
+          "material.title": "纸或卡纸沿折线折叠。硬质板材（约 3 mm 以内的薄胶合板）则在整个展开图上加活铰链切口。",
+          "material.paper": "纸或卡纸",
+          "material.wood": "硬质（木板）加活铰链",
+          "hingeKind": "铰链图案",
+          "hingeKind.title": "菱形、蜂窝和十字可向多个方向弯曲，适合枕形两端。",
+          "hingeKind.diamond": "菱形",
+          "hingeKind.honeycomb": "蜂窝",
+          "hingeKind.cross": "十字",
+          "hingeKind.straight": "直线切口",
+          "hingeKind.wave": "波浪",
+          "cutLength": "切口长度",
+          "bridge": "连接宽度",
+          "spacing": "行距",
+          "margin": "距边缘距离",
+          "info.hinge": "活铰链",
+          "glue": "粘贴舌",
+          "window": "窗口",
+          "window.none": "无",
+          "window.circle": "圆形",
+          "window.heart": "心形",
+          "window.rect": "矩形",
+          "windowSize": "窗口尺寸",
+          "depth-too-large": "弧形深度最多为 {max} mm（面板宽度的一半）。",
+          "window-too-large": "窗口最大为 {max} mm。",
+          "info.closed": "合上后尺寸（约）",
+          "folds": "折线",
+          "folds.title": "压痕：在单独图层上轻刻。打孔：带连接点的短切口。无：手工折叠。",
+          "folds.score": "压痕（单独图层）",
+          "folds.perforate": "打孔",
+          "folds.none": "无",
+          "dash": "切口长度",
+          "gap": "连接点长度",
+          "dash-long": "打孔切口太少：请缩短切口或连接点长度。",
+          "too-big": "展开图（{w} × {h} mm）大于工作区域（{aw} × {ah} mm）。",
+          "info.net": "展开尺寸",
+          "info.folds": "折线长度"
+        }
+      }
+    }
+  ]
+}

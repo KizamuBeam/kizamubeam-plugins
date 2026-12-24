@@ -1,0 +1,405 @@
+{
+  "format": "kizamubeam-pack",
+  "formatVersion": 2,
+  "id": "org.kizamubeam.rubber-stamp",
+  "version": "1.0.0",
+  "minApp": "2.9.33",
+  "name": {
+    "en": "Rubber stamp",
+    "de": "Gummistempel",
+    "it": "Timbro in gomma",
+    "es": "Sello de goma",
+    "pt-BR": "Carimbo de borracha",
+    "zh-Hans": "橡皮图章"
+  },
+  "description": {
+    "en": "Turns the selected shapes or text into a stamp plate: mirrored, background engraved away, shoulder and cut line.",
+    "de": "Macht aus der Auswahl eine Stempelplatte: gespiegelt, Hintergrund weggraviert, mit Schulter und Schnittlinie.",
+    "it": "Trasforma forme o testo selezionati in una piastra per timbro: specchiata, sfondo inciso, spalla e linea di taglio.",
+    "es": "Convierte las formas o el texto seleccionados en una placa de sello: reflejada, fondo grabado, hombro y línea de corte.",
+    "pt-BR": "Transforma as formas ou o texto selecionados numa placa de carimbo: espelhada, fundo gravado, ombro e linha de corte.",
+    "zh-Hans": "把所选形状或文字变成图章版：镜像、雕去背景、带肩部和切割线。"
+  },
+  "author": "KizamuBeam",
+  "homepage": "https://github.com/KizamuBeam/kizamubeam-plugins/tree/main/plugins/rubber-stamp",
+  "build": [
+    {
+      "esbuild": "src/index.ts",
+      "out": "dist/rubber-stamp.js"
+    }
+  ],
+  "plugins": [
+    {
+      "id": "org.kizamubeam.rubber-stamp",
+      "type": "pathtool",
+      "category": "decor",
+      "api": 1,
+      "version": 1,
+      "runtime": "js",
+      "code": "@dist/rubber-stamp.js",
+      "icon": "text",
+      "host": [
+        "boolean",
+        "offset"
+      ],
+      "dialog": {
+        "version": 1
+      },
+      "params": [
+        {
+          "key": "mode",
+          "type": "enum",
+          "options": [
+            [
+              "raised",
+              "mode.raised"
+            ],
+            [
+              "negative",
+              "mode.negative"
+            ]
+          ],
+          "def": "raised",
+          "title": "mode.title"
+        },
+        {
+          "key": "mirror",
+          "type": "bool",
+          "def": true,
+          "title": "mirror.title"
+        },
+        {
+          "key": "shape",
+          "type": "enum",
+          "options": [
+            [
+              "rect",
+              "shape.rect"
+            ],
+            [
+              "ellipse",
+              "shape.ellipse"
+            ],
+            [
+              "circle",
+              "shape.circle"
+            ],
+            [
+              "contour",
+              "shape.contour"
+            ]
+          ],
+          "def": "rect"
+        },
+        {
+          "key": "margin",
+          "type": "length",
+          "min": 0,
+          "max": 100,
+          "def": 3,
+          "title": "margin.title"
+        },
+        {
+          "key": "corner",
+          "type": "length",
+          "min": 0,
+          "max": 50,
+          "def": 2,
+          "showIf": {
+            "eq": [
+              "shape",
+              "rect"
+            ]
+          }
+        },
+        {
+          "key": "shoulder",
+          "type": "length",
+          "min": 0,
+          "max": 10,
+          "def": 0.8,
+          "title": "shoulder.title",
+          "showIf": {
+            "eq": [
+              "mode",
+              "raised"
+            ]
+          }
+        },
+        {
+          "key": "border",
+          "type": "bool",
+          "def": false,
+          "title": "border.title",
+          "showIf": {
+            "eq": [
+              "mode",
+              "raised"
+            ]
+          }
+        },
+        {
+          "key": "borderWidth",
+          "type": "length",
+          "min": 0.3,
+          "max": 20,
+          "def": 1.2,
+          "showIf": {
+            "and": [
+              {
+                "eq": [
+                  "mode",
+                  "raised"
+                ]
+              },
+              {
+                "eq": [
+                  "border",
+                  true
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "key": "cutLine",
+          "type": "bool",
+          "def": true,
+          "title": "cutLine.title"
+        },
+        {
+          "key": "keepDesign",
+          "type": "bool",
+          "def": false,
+          "title": "keepDesign.title",
+          "advanced": true
+        }
+      ],
+      "previewImage": "@preview.png",
+      "texts": {
+        "en": {
+          "name": "Rubber stamp",
+          "desc": "Turns the selected shapes or text into a stamp plate: mirrored, background engraved away, shoulder and cut line.",
+          "keys": "rubber stamp mirror invert negative shoulder seal logo",
+          "mode": "Stamp type",
+          "mode.title": "Raised: the design prints. Negative: the plate prints and the design stays blank.",
+          "mode.raised": "Raised design",
+          "mode.negative": "Negative",
+          "mirror": "Mirror",
+          "mirror.title": "A stamp prints the other way round: mirror it so the print reads right.",
+          "shape": "Plate shape",
+          "shape.rect": "Rectangle",
+          "shape.ellipse": "Ellipse",
+          "shape.circle": "Circle",
+          "shape.contour": "Along the design",
+          "margin": "Margin",
+          "margin.title": "Space between the design and the edge of the plate.",
+          "corner": "Corner radius",
+          "shoulder": "Shoulder",
+          "shoulder.title": "A band around the design engraved less deep, so thin lines do not bend. 0 = none.",
+          "border": "Raised border",
+          "border.title": "A printing frame along the edge of the plate.",
+          "borderWidth": "Border width",
+          "cutLine": "Cut line",
+          "cutLine.title": "The outline of the plate, to cut it from the sheet.",
+          "keepDesign": "Keep the design as a line",
+          "keepDesign.title": "Adds the (mirrored) design as an extra object, for checking.",
+          "no-closed": "Select closed shapes or text.",
+          "nothing-engraved": "Nothing is left to engrave: the design covers the whole plate.",
+          "layers-hint": "All objects land on the first object’s layer: put the engraving on a fill layer, the shoulder on a lighter fill layer and the cut line on a cut layer.",
+          "info.size": "Plate size",
+          "info.object": "Object {n}",
+          "part.engrave": "Engraving (fill)",
+          "part.shoulder": "Shoulder (fill, less power)",
+          "part.cut": "Cut line",
+          "part.design": "Design (for checking)"
+        },
+        "de": {
+          "name": "Gummistempel",
+          "desc": "Macht aus der Auswahl eine Stempelplatte: gespiegelt, Hintergrund weggraviert, mit Schulter und Schnittlinie.",
+          "keys": "Stempel Gummi Spiegeln Invertieren Negativ Schulter Siegel Logo",
+          "mode": "Stempelart",
+          "mode.title": "Erhaben: Das Motiv druckt. Negativ: Die Platte druckt, das Motiv bleibt frei.",
+          "mode.raised": "Erhabenes Motiv",
+          "mode.negative": "Negativ",
+          "mirror": "Spiegeln",
+          "mirror.title": "Ein Stempel druckt seitenverkehrt: gespiegelt liest sich der Abdruck richtig.",
+          "shape": "Plattenform",
+          "shape.rect": "Rechteck",
+          "shape.ellipse": "Ellipse",
+          "shape.circle": "Kreis",
+          "shape.contour": "Entlang des Motivs",
+          "margin": "Rand",
+          "margin.title": "Platz zwischen Motiv und Plattenrand.",
+          "corner": "Eckenradius",
+          "shoulder": "Schulter",
+          "shoulder.title": "Ein Band um das Motiv, das weniger tief graviert wird, damit dünne Linien nicht umknicken. 0 = keine.",
+          "border": "Erhabener Rand",
+          "border.title": "Ein druckender Rahmen am Plattenrand.",
+          "borderWidth": "Randbreite",
+          "cutLine": "Schnittlinie",
+          "cutLine.title": "Die Kontur der Platte, um sie aus dem Bogen zu schneiden.",
+          "keepDesign": "Motiv als Linie behalten",
+          "keepDesign.title": "Fügt das (gespiegelte) Motiv als weiteres Objekt hinzu, zur Kontrolle.",
+          "no-closed": "Geschlossene Formen oder Text auswählen.",
+          "nothing-engraved": "Es bleibt nichts zu gravieren: Das Motiv bedeckt die ganze Platte.",
+          "layers-hint": "Alle Objekte landen auf dem Layer des ersten Objekts: Gravur auf einen Füll-Layer legen, die Schulter auf einen schwächeren Füll-Layer, die Schnittlinie auf einen Schneide-Layer.",
+          "info.size": "Plattengröße",
+          "info.object": "Objekt {n}",
+          "part.engrave": "Gravur (füllen)",
+          "part.shoulder": "Schulter (füllen, weniger Leistung)",
+          "part.cut": "Schnittlinie",
+          "part.design": "Motiv (zur Kontrolle)"
+        },
+        "it": {
+          "name": "Timbro in gomma",
+          "desc": "Trasforma forme o testo selezionati in una piastra per timbro: specchiata, sfondo inciso, spalla e linea di taglio.",
+          "keys": "timbro gomma specchio inverti negativo spalla sigillo logo",
+          "mode": "Tipo di timbro",
+          "mode.title": "In rilievo: stampa il disegno. Negativo: stampa la piastra, il disegno resta bianco.",
+          "mode.raised": "Disegno in rilievo",
+          "mode.negative": "Negativo",
+          "mirror": "Specchia",
+          "mirror.title": "Un timbro stampa al contrario: specchiato, la stampa si legge giusta.",
+          "shape": "Forma della piastra",
+          "shape.rect": "Rettangolo",
+          "shape.ellipse": "Ellisse",
+          "shape.circle": "Cerchio",
+          "shape.contour": "Lungo il disegno",
+          "margin": "Margine",
+          "margin.title": "Spazio tra il disegno e il bordo della piastra.",
+          "corner": "Raggio angoli",
+          "shoulder": "Spalla",
+          "shoulder.title": "Una fascia attorno al disegno incisa meno in profondità, così le linee sottili non si piegano. 0 = nessuna.",
+          "border": "Bordo in rilievo",
+          "border.title": "Una cornice che stampa lungo il bordo della piastra.",
+          "borderWidth": "Larghezza bordo",
+          "cutLine": "Linea di taglio",
+          "cutLine.title": "Il contorno della piastra, per tagliarla dal foglio.",
+          "keepDesign": "Mantieni il disegno come linea",
+          "keepDesign.title": "Aggiunge il disegno (specchiato) come oggetto in più, per controllo.",
+          "no-closed": "Seleziona forme chiuse o testo.",
+          "nothing-engraved": "Non resta nulla da incidere: il disegno copre tutta la piastra.",
+          "layers-hint": "Tutti gli oggetti finiscono sul livello del primo: metti l’incisione su un livello di riempimento, la spalla su uno più leggero e la linea di taglio su un livello di taglio.",
+          "info.size": "Dimensione piastra",
+          "info.object": "Oggetto {n}",
+          "part.engrave": "Incisione (riempimento)",
+          "part.shoulder": "Spalla (riempimento, meno potenza)",
+          "part.cut": "Linea di taglio",
+          "part.design": "Disegno (per controllo)"
+        },
+        "es": {
+          "name": "Sello de goma",
+          "desc": "Convierte las formas o el texto seleccionados en una placa de sello: reflejada, fondo grabado, hombro y línea de corte.",
+          "keys": "sello goma espejo invertir negativo hombro logotipo",
+          "mode": "Tipo de sello",
+          "mode.title": "En relieve: imprime el diseño. Negativo: imprime la placa y el diseño queda en blanco.",
+          "mode.raised": "Diseño en relieve",
+          "mode.negative": "Negativo",
+          "mirror": "Reflejar",
+          "mirror.title": "Un sello imprime al revés: reflejado, la impresión se lee bien.",
+          "shape": "Forma de la placa",
+          "shape.rect": "Rectángulo",
+          "shape.ellipse": "Elipse",
+          "shape.circle": "Círculo",
+          "shape.contour": "Siguiendo el diseño",
+          "margin": "Margen",
+          "margin.title": "Espacio entre el diseño y el borde de la placa.",
+          "corner": "Radio de esquinas",
+          "shoulder": "Hombro",
+          "shoulder.title": "Una banda alrededor del diseño grabada menos profunda, para que las líneas finas no se doblen. 0 = ninguna.",
+          "border": "Borde en relieve",
+          "border.title": "Un marco que imprime a lo largo del borde de la placa.",
+          "borderWidth": "Ancho del borde",
+          "cutLine": "Línea de corte",
+          "cutLine.title": "El contorno de la placa, para cortarla de la hoja.",
+          "keepDesign": "Conservar el diseño como línea",
+          "keepDesign.title": "Añade el diseño (reflejado) como otro objeto, para comprobar.",
+          "no-closed": "Selecciona formas cerradas o texto.",
+          "nothing-engraved": "No queda nada que grabar: el diseño cubre toda la placa.",
+          "layers-hint": "Todos los objetos quedan en la capa del primero: pon el grabado en una capa de relleno, el hombro en una de relleno más suave y la línea de corte en una capa de corte.",
+          "info.size": "Tamaño de la placa",
+          "info.object": "Objeto {n}",
+          "part.engrave": "Grabado (relleno)",
+          "part.shoulder": "Hombro (relleno, menos potencia)",
+          "part.cut": "Línea de corte",
+          "part.design": "Diseño (para comprobar)"
+        },
+        "pt-BR": {
+          "name": "Carimbo de borracha",
+          "desc": "Transforma as formas ou o texto selecionados numa placa de carimbo: espelhada, fundo gravado, ombro e linha de corte.",
+          "keys": "carimbo borracha espelhar inverter negativo ombro selo logo",
+          "mode": "Tipo de carimbo",
+          "mode.title": "Em relevo: imprime o desenho. Negativo: imprime a placa e o desenho fica em branco.",
+          "mode.raised": "Desenho em relevo",
+          "mode.negative": "Negativo",
+          "mirror": "Espelhar",
+          "mirror.title": "Um carimbo imprime invertido: espelhado, a impressão fica legível.",
+          "shape": "Formato da placa",
+          "shape.rect": "Retângulo",
+          "shape.ellipse": "Elipse",
+          "shape.circle": "Círculo",
+          "shape.contour": "Seguindo o desenho",
+          "margin": "Margem",
+          "margin.title": "Espaço entre o desenho e a borda da placa.",
+          "corner": "Raio dos cantos",
+          "shoulder": "Ombro",
+          "shoulder.title": "Uma faixa em volta do desenho gravada menos funda, para as linhas finas não dobrarem. 0 = nenhuma.",
+          "border": "Borda em relevo",
+          "border.title": "Uma moldura que imprime ao longo da borda da placa.",
+          "borderWidth": "Largura da borda",
+          "cutLine": "Linha de corte",
+          "cutLine.title": "O contorno da placa, para cortá-la da folha.",
+          "keepDesign": "Manter o desenho como linha",
+          "keepDesign.title": "Adiciona o desenho (espelhado) como outro objeto, para conferência.",
+          "no-closed": "Selecione formas fechadas ou texto.",
+          "nothing-engraved": "Não sobra nada para gravar: o desenho cobre a placa toda.",
+          "layers-hint": "Todos os objetos ficam na camada do primeiro: coloque a gravação numa camada de preenchimento, o ombro numa mais fraca e a linha de corte numa camada de corte.",
+          "info.size": "Tamanho da placa",
+          "info.object": "Objeto {n}",
+          "part.engrave": "Gravação (preenchimento)",
+          "part.shoulder": "Ombro (preenchimento, menos potência)",
+          "part.cut": "Linha de corte",
+          "part.design": "Desenho (para conferência)"
+        },
+        "zh-Hans": {
+          "name": "橡皮图章",
+          "desc": "把所选形状或文字变成图章版：镜像、雕去背景、带肩部和切割线。",
+          "keys": "图章 印章 橡皮 镜像 反转 阴文 肩部 logo stamp",
+          "mode": "图章类型",
+          "mode.title": "阳文：印出图案。阴文：印出版面，图案留白。",
+          "mode.raised": "阳文（图案凸起）",
+          "mode.negative": "阴文",
+          "mirror": "镜像",
+          "mirror.title": "图章印出来是反的：镜像后印出的文字才是正的。",
+          "shape": "版面形状",
+          "shape.rect": "矩形",
+          "shape.ellipse": "椭圆",
+          "shape.circle": "圆形",
+          "shape.contour": "沿图案轮廓",
+          "margin": "边距",
+          "margin.title": "图案与版面边缘之间的距离。",
+          "corner": "圆角半径",
+          "shoulder": "肩部",
+          "shoulder.title": "图案周围雕得较浅的一圈，防止细线弯折。0 = 无。",
+          "border": "凸起边框",
+          "border.title": "沿版面边缘印出的边框。",
+          "borderWidth": "边框宽度",
+          "cutLine": "切割线",
+          "cutLine.title": "版面外轮廓，用于从板材上切下。",
+          "keepDesign": "以线条保留图案",
+          "keepDesign.title": "把（镜像后的）图案另存为一个对象，便于检查。",
+          "no-closed": "请选择闭合形状或文字。",
+          "nothing-engraved": "没有可雕刻的区域：图案覆盖了整个版面。",
+          "layers-hint": "所有对象都在第一个对象的图层上：请把雕刻区放到填充图层，肩部放到较弱的填充图层，切割线放到切割图层。",
+          "info.size": "版面尺寸",
+          "info.object": "对象 {n}",
+          "part.engrave": "雕刻（填充）",
+          "part.shoulder": "肩部（填充，较低功率）",
+          "part.cut": "切割线",
+          "part.design": "图案（检查用）"
+        }
+      }
+    }
+  ]
+}

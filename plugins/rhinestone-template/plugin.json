@@ -1,0 +1,452 @@
+{
+  "format": "kizamubeam-pack",
+  "formatVersion": 2,
+  "id": "org.kizamubeam.rhinestone-template",
+  "version": "1.0.0",
+  "minApp": "2.9.33",
+  "name": {
+    "en": "Rhinestone template",
+    "de": "Strass-Schablone",
+    "it": "Mascherina per strass",
+    "es": "Plantilla de strass",
+    "pt-BR": "Molde de strass",
+    "zh-Hans": "烫钻模板"
+  },
+  "description": {
+    "en": "Holes for rhinestones along the outlines of the selection or filling it, for template material and transfer tape.",
+    "de": "Löcher für Strasssteine entlang der Umrisse der Auswahl oder flächig darin, für Schablonenmaterial und Transferfolie.",
+    "it": "Fori per strass lungo i contorni della selezione o a riempimento, per materiale da mascherina e nastro di trasferimento.",
+    "es": "Agujeros para strass a lo largo de los contornos de la selección o rellenándola, para material de plantilla y cinta de transferencia.",
+    "pt-BR": "Furos para strass ao longo dos contornos da seleção ou preenchendo-a, para material de molde e fita de transferência.",
+    "zh-Hans": "沿所选形状轮廓或填满其内部排布烫钻孔，用于模板材料和转印膜。"
+  },
+  "author": "KizamuBeam",
+  "homepage": "https://github.com/KizamuBeam/kizamubeam-plugins/tree/main/plugins/rhinestone-template",
+  "build": [
+    {
+      "esbuild": "src/index.ts",
+      "out": "dist/rhinestone-template.js"
+    }
+  ],
+  "plugins": [
+    {
+      "id": "org.kizamubeam.rhinestone-template",
+      "type": "pathtool",
+      "category": "decor",
+      "api": 1,
+      "version": 1,
+      "runtime": "js",
+      "code": "@dist/rhinestone-template.js",
+      "icon": "grid",
+      "host": [
+        "region"
+      ],
+      "dialog": {
+        "version": 1
+      },
+      "params": [
+        {
+          "key": "stone",
+          "type": "enum",
+          "options": [
+            [
+              "ss6",
+              "stone.ss6"
+            ],
+            [
+              "ss10",
+              "stone.ss10"
+            ],
+            [
+              "ss12",
+              "stone.ss12"
+            ],
+            [
+              "ss16",
+              "stone.ss16"
+            ],
+            [
+              "ss20",
+              "stone.ss20"
+            ],
+            [
+              "ss30",
+              "stone.ss30"
+            ],
+            [
+              "custom",
+              "stone.custom"
+            ]
+          ],
+          "def": "ss10",
+          "title": "stone.title"
+        },
+        {
+          "key": "stoneSize",
+          "type": "length",
+          "min": 1,
+          "max": 20,
+          "def": 2.8,
+          "showIf": {
+            "eq": [
+              "stone",
+              "custom"
+            ]
+          }
+        },
+        {
+          "key": "allowance",
+          "type": "length",
+          "min": 0,
+          "max": 2,
+          "def": 0.4,
+          "title": "allowance.title"
+        },
+        {
+          "key": "gap",
+          "type": "length",
+          "min": 0,
+          "max": 30,
+          "def": 1,
+          "title": "gap.title"
+        },
+        {
+          "key": "layout",
+          "type": "enum",
+          "options": [
+            [
+              "outline",
+              "layout.outline"
+            ],
+            [
+              "outlineFill",
+              "layout.outlineFill"
+            ],
+            [
+              "fill",
+              "layout.fill"
+            ],
+            [
+              "grid",
+              "layout.grid"
+            ]
+          ],
+          "def": "outline"
+        },
+        {
+          "key": "rows",
+          "type": "int",
+          "min": 1,
+          "max": 20,
+          "def": 1,
+          "title": "rows.title",
+          "showIf": {
+            "or": [
+              {
+                "eq": [
+                  "layout",
+                  "outline"
+                ]
+              },
+              {
+                "eq": [
+                  "layout",
+                  "outlineFill"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "key": "inset",
+          "type": "length",
+          "min": 0,
+          "max": 50,
+          "def": 0,
+          "title": "inset.title"
+        },
+        {
+          "key": "frame",
+          "type": "bool",
+          "def": true,
+          "title": "frame.title"
+        },
+        {
+          "key": "frameMargin",
+          "type": "length",
+          "min": 1,
+          "max": 100,
+          "def": 10,
+          "showIf": {
+            "eq": [
+              "frame",
+              true
+            ]
+          }
+        },
+        {
+          "key": "keepDesign",
+          "type": "bool",
+          "def": false,
+          "title": "keepDesign.title",
+          "advanced": true
+        }
+      ],
+      "previewImage": "@preview.png",
+      "texts": {
+        "en": {
+          "name": "Rhinestone template",
+          "desc": "Holes for rhinestones along the outlines of the selection or filling it, for template material and transfer tape.",
+          "keys": "rhinestone hotfix stone template bling transfer textile shirt",
+          "stone": "Stone size",
+          "stone.title": "SS sizes as sold; the hole gets the allowance on top.",
+          "stone.ss6": "SS6 (2.0 mm)",
+          "stone.ss10": "SS10 (2.8 mm)",
+          "stone.ss12": "SS12 (3.1 mm)",
+          "stone.ss16": "SS16 (3.9 mm)",
+          "stone.ss20": "SS20 (4.7 mm)",
+          "stone.ss30": "SS30 (6.4 mm)",
+          "stone.custom": "Custom",
+          "stoneSize": "Stone diameter",
+          "allowance": "Hole allowance",
+          "allowance.title": "The hole is this much larger than the stone, so it drops in when brushed.",
+          "gap": "Gap between stones",
+          "gap.title": "Material left between two holes.",
+          "layout": "Layout",
+          "layout.outline": "Along the outline",
+          "layout.outlineFill": "Outline and filled",
+          "layout.fill": "Filled (honeycomb)",
+          "layout.grid": "Filled (square grid)",
+          "rows": "Rows along the outline",
+          "rows.title": "Each further row lies one stone pitch further inside.",
+          "inset": "Distance from the edge",
+          "inset.title": "0 puts the centres of the first row on the outline; larger values move the stones inside.",
+          "frame": "Frame around the template",
+          "frame.title": "A cut line around all holes, so the template comes out of the sheet in one piece.",
+          "frameMargin": "Frame margin",
+          "keepDesign": "Keep the design",
+          "keepDesign.title": "Keeps the selected shapes next to the holes (hide or delete them before cutting).",
+          "no-shapes": "Select shapes, lines or text.",
+          "bad-size": "Enter a stone diameter.",
+          "too-many": "More than {max} stones: choose a larger stone or gap, or fewer rows.",
+          "no-room": "No hole of {d} mm fits: choose a smaller stone or distance from the edge.",
+          "design-kept": "The design is kept: hide or delete it before cutting the template.",
+          "thin-gap": "Less than 0.5 mm between holes tears easily.",
+          "info.stones": "Stones",
+          "info.hole": "Hole diameter",
+          "info.pitch": "Centre distance"
+        },
+        "de": {
+          "name": "Strass-Schablone",
+          "desc": "Löcher für Strasssteine entlang der Umrisse der Auswahl oder flächig darin, für Schablonenmaterial und Transferfolie.",
+          "keys": "Strass Strassstein Hotfix Schablone Glitzer Transferfolie Textil T-Shirt",
+          "stone": "Steingröße",
+          "stone.title": "SS-Größen wie im Handel; das Loch bekommt die Zugabe dazu.",
+          "stone.ss6": "SS6 (2,0 mm)",
+          "stone.ss10": "SS10 (2,8 mm)",
+          "stone.ss12": "SS12 (3,1 mm)",
+          "stone.ss16": "SS16 (3,9 mm)",
+          "stone.ss20": "SS20 (4,7 mm)",
+          "stone.ss30": "SS30 (6,4 mm)",
+          "stone.custom": "Eigene",
+          "stoneSize": "Steindurchmesser",
+          "allowance": "Lochzugabe",
+          "allowance.title": "So viel größer als der Stein wird das Loch, damit er beim Einbürsten hineinfällt.",
+          "gap": "Abstand zwischen Steinen",
+          "gap.title": "Material, das zwischen zwei Löchern stehen bleibt.",
+          "layout": "Anordnung",
+          "layout.outline": "Entlang der Kontur",
+          "layout.outlineFill": "Kontur und gefüllt",
+          "layout.fill": "Gefüllt (Wabe)",
+          "layout.grid": "Gefüllt (Raster)",
+          "rows": "Reihen entlang der Kontur",
+          "rows.title": "Jede weitere Reihe liegt einen Steinabstand weiter innen.",
+          "inset": "Abstand vom Rand",
+          "inset.title": "0 setzt die Mitten der ersten Reihe auf die Kontur; größere Werte rücken die Steine nach innen.",
+          "frame": "Rahmen um die Schablone",
+          "frame.title": "Eine Schnittlinie um alle Löcher, damit die Schablone als ein Stück aus dem Bogen kommt.",
+          "frameMargin": "Rahmenabstand",
+          "keepDesign": "Motiv behalten",
+          "keepDesign.title": "Behält die ausgewählten Formen neben den Löchern (vor dem Schneiden ausblenden oder löschen).",
+          "no-shapes": "Formen, Linien oder Text auswählen.",
+          "bad-size": "Steindurchmesser eingeben.",
+          "too-many": "Mehr als {max} Steine: größere Steine, mehr Abstand oder weniger Reihen wählen.",
+          "no-room": "Kein Loch mit {d} mm passt hinein: kleinere Steine oder weniger Randabstand wählen.",
+          "design-kept": "Das Motiv bleibt erhalten: vor dem Schneiden der Schablone ausblenden oder löschen.",
+          "thin-gap": "Unter 0,5 mm zwischen den Löchern reißt das Material leicht.",
+          "info.stones": "Steine",
+          "info.hole": "Lochdurchmesser",
+          "info.pitch": "Mittenabstand"
+        },
+        "it": {
+          "name": "Mascherina per strass",
+          "desc": "Fori per strass lungo i contorni della selezione o a riempimento, per materiale da mascherina e nastro di trasferimento.",
+          "keys": "strass hotfix pietre mascherina brillantini transfer tessuto",
+          "stone": "Misura pietra",
+          "stone.title": "Misure SS come in commercio; il foro riceve in più la tolleranza.",
+          "stone.ss6": "SS6 (2,0 mm)",
+          "stone.ss10": "SS10 (2,8 mm)",
+          "stone.ss12": "SS12 (3,1 mm)",
+          "stone.ss16": "SS16 (3,9 mm)",
+          "stone.ss20": "SS20 (4,7 mm)",
+          "stone.ss30": "SS30 (6,4 mm)",
+          "stone.custom": "Personalizzata",
+          "stoneSize": "Diametro pietra",
+          "allowance": "Tolleranza foro",
+          "allowance.title": "Il foro è più grande della pietra di questo valore, così cade dentro spazzolando.",
+          "gap": "Distanza tra le pietre",
+          "gap.title": "Materiale che resta tra due fori.",
+          "layout": "Disposizione",
+          "layout.outline": "Lungo il contorno",
+          "layout.outlineFill": "Contorno e riempito",
+          "layout.fill": "Riempito (a nido d’ape)",
+          "layout.grid": "Riempito (griglia)",
+          "rows": "File lungo il contorno",
+          "rows.title": "Ogni fila in più sta un passo più all’interno.",
+          "inset": "Distanza dal bordo",
+          "inset.title": "0 mette i centri della prima fila sul contorno; valori maggiori spostano le pietre all’interno.",
+          "frame": "Cornice intorno alla mascherina",
+          "frame.title": "Una linea di taglio attorno a tutti i fori, così la mascherina esce dal foglio in un pezzo.",
+          "frameMargin": "Margine cornice",
+          "keepDesign": "Mantieni il disegno",
+          "keepDesign.title": "Mantiene le forme selezionate accanto ai fori (nascondile o eliminale prima di tagliare).",
+          "no-shapes": "Seleziona forme, linee o testo.",
+          "bad-size": "Inserisci un diametro.",
+          "too-many": "Più di {max} pietre: scegli pietre o distanze maggiori o meno file.",
+          "no-room": "Nessun foro da {d} mm ci sta: scegli pietre più piccole o meno distanza dal bordo.",
+          "design-kept": "Il disegno resta: nascondilo o eliminalo prima di tagliare la mascherina.",
+          "thin-gap": "Meno di 0,5 mm tra i fori si strappa facilmente.",
+          "info.stones": "Pietre",
+          "info.hole": "Diametro foro",
+          "info.pitch": "Interasse"
+        },
+        "es": {
+          "name": "Plantilla de strass",
+          "desc": "Agujeros para strass a lo largo de los contornos de la selección o rellenándola, para material de plantilla y cinta de transferencia.",
+          "keys": "strass hotfix piedras plantilla brillo transfer textil camiseta",
+          "stone": "Tamaño de piedra",
+          "stone.title": "Tamaños SS como se venden; el agujero lleva además la holgura.",
+          "stone.ss6": "SS6 (2,0 mm)",
+          "stone.ss10": "SS10 (2,8 mm)",
+          "stone.ss12": "SS12 (3,1 mm)",
+          "stone.ss16": "SS16 (3,9 mm)",
+          "stone.ss20": "SS20 (4,7 mm)",
+          "stone.ss30": "SS30 (6,4 mm)",
+          "stone.custom": "Personalizado",
+          "stoneSize": "Diámetro de piedra",
+          "allowance": "Holgura del agujero",
+          "allowance.title": "El agujero es esto más grande que la piedra, para que caiga al cepillar.",
+          "gap": "Separación entre piedras",
+          "gap.title": "Material que queda entre dos agujeros.",
+          "layout": "Disposición",
+          "layout.outline": "A lo largo del contorno",
+          "layout.outlineFill": "Contorno y relleno",
+          "layout.fill": "Relleno (panal)",
+          "layout.grid": "Relleno (cuadrícula)",
+          "rows": "Filas a lo largo del contorno",
+          "rows.title": "Cada fila más queda un paso de piedra más adentro.",
+          "inset": "Distancia al borde",
+          "inset.title": "0 pone los centros de la primera fila sobre el contorno; valores mayores meten las piedras hacia dentro.",
+          "frame": "Marco alrededor de la plantilla",
+          "frame.title": "Una línea de corte alrededor de todos los agujeros, para sacar la plantilla de la hoja en una pieza.",
+          "frameMargin": "Margen del marco",
+          "keepDesign": "Conservar el diseño",
+          "keepDesign.title": "Conserva las formas seleccionadas junto a los agujeros (ocúltalas o bórralas antes de cortar).",
+          "no-shapes": "Selecciona formas, líneas o texto.",
+          "bad-size": "Introduce un diámetro.",
+          "too-many": "Más de {max} piedras: elige piedras o separación mayores, o menos filas.",
+          "no-room": "No cabe ningún agujero de {d} mm: elige piedras más pequeñas o menos distancia al borde.",
+          "design-kept": "El diseño se conserva: ocúltalo o bórralo antes de cortar la plantilla.",
+          "thin-gap": "Menos de 0,5 mm entre agujeros se rompe con facilidad.",
+          "info.stones": "Piedras",
+          "info.hole": "Diámetro del agujero",
+          "info.pitch": "Distancia entre centros"
+        },
+        "pt-BR": {
+          "name": "Molde de strass",
+          "desc": "Furos para strass ao longo dos contornos da seleção ou preenchendo-a, para material de molde e fita de transferência.",
+          "keys": "strass hotfix pedras molde brilho transfer têxtil camiseta",
+          "stone": "Tamanho da pedra",
+          "stone.title": "Tamanhos SS como vendidos; o furo recebe a folga a mais.",
+          "stone.ss6": "SS6 (2,0 mm)",
+          "stone.ss10": "SS10 (2,8 mm)",
+          "stone.ss12": "SS12 (3,1 mm)",
+          "stone.ss16": "SS16 (3,9 mm)",
+          "stone.ss20": "SS20 (4,7 mm)",
+          "stone.ss30": "SS30 (6,4 mm)",
+          "stone.custom": "Personalizado",
+          "stoneSize": "Diâmetro da pedra",
+          "allowance": "Folga do furo",
+          "allowance.title": "O furo fica isto maior que a pedra, para que ela caia ao escovar.",
+          "gap": "Espaço entre pedras",
+          "gap.title": "Material que fica entre dois furos.",
+          "layout": "Disposição",
+          "layout.outline": "Ao longo do contorno",
+          "layout.outlineFill": "Contorno e preenchido",
+          "layout.fill": "Preenchido (colmeia)",
+          "layout.grid": "Preenchido (grade)",
+          "rows": "Fileiras ao longo do contorno",
+          "rows.title": "Cada fileira a mais fica um passo de pedra mais para dentro.",
+          "inset": "Distância da borda",
+          "inset.title": "0 coloca os centros da primeira fileira sobre o contorno; valores maiores movem as pedras para dentro.",
+          "frame": "Moldura em volta do molde",
+          "frame.title": "Uma linha de corte em volta de todos os furos, para o molde sair da folha numa peça.",
+          "frameMargin": "Margem da moldura",
+          "keepDesign": "Manter o desenho",
+          "keepDesign.title": "Mantém as formas selecionadas junto aos furos (oculte ou apague antes de cortar).",
+          "no-shapes": "Selecione formas, linhas ou texto.",
+          "bad-size": "Informe um diâmetro.",
+          "too-many": "Mais de {max} pedras: escolha pedras ou espaço maiores, ou menos fileiras.",
+          "no-room": "Nenhum furo de {d} mm cabe: escolha pedras menores ou menos distância da borda.",
+          "design-kept": "O desenho é mantido: oculte ou apague antes de cortar o molde.",
+          "thin-gap": "Menos de 0,5 mm entre furos rasga facilmente.",
+          "info.stones": "Pedras",
+          "info.hole": "Diâmetro do furo",
+          "info.pitch": "Distância entre centros"
+        },
+        "zh-Hans": {
+          "name": "烫钻模板",
+          "desc": "沿所选形状轮廓或填满其内部排布烫钻孔，用于模板材料和转印膜。",
+          "keys": "烫钻 水钻 hotfix 模板 转印 布料 T恤 rhinestone",
+          "stone": "钻石尺寸",
+          "stone.title": "按市售 SS 规格；孔径另加余量。",
+          "stone.ss6": "SS6（2.0 mm）",
+          "stone.ss10": "SS10（2.8 mm）",
+          "stone.ss12": "SS12（3.1 mm）",
+          "stone.ss16": "SS16（3.9 mm）",
+          "stone.ss20": "SS20（4.7 mm）",
+          "stone.ss30": "SS30（6.4 mm）",
+          "stone.custom": "自定义",
+          "stoneSize": "钻石直径",
+          "allowance": "孔径余量",
+          "allowance.title": "孔比钻石大出的量，刷钻时钻石才能落入。",
+          "gap": "钻石间距",
+          "gap.title": "两个孔之间保留的材料宽度。",
+          "layout": "排布方式",
+          "layout.outline": "沿轮廓",
+          "layout.outlineFill": "轮廓加填充",
+          "layout.fill": "填充（蜂窝）",
+          "layout.grid": "填充（方格）",
+          "rows": "沿轮廓的排数",
+          "rows.title": "每多一排向内移动一个钻距。",
+          "inset": "距边缘距离",
+          "inset.title": "0 表示第一排的圆心在轮廓上；数值越大钻石越往里。",
+          "frame": "模板外框",
+          "frame.title": "在所有孔外切一圈，使模板整块从板材上取下。",
+          "frameMargin": "外框边距",
+          "keepDesign": "保留原图案",
+          "keepDesign.title": "在孔旁保留所选形状（切割前请隐藏或删除）。",
+          "no-shapes": "请选择形状、线条或文字。",
+          "bad-size": "请输入钻石直径。",
+          "too-many": "钻石超过 {max} 颗：请选择更大的钻石、更大的间距或更少的排数。",
+          "no-room": "放不下 {d} mm 的孔：请选择更小的钻石或减小边距。",
+          "design-kept": "原图案已保留：切割模板前请隐藏或删除。",
+          "thin-gap": "孔间距小于 0.5 mm 时材料容易撕裂。",
+          "info.stones": "钻石数",
+          "info.hole": "孔径",
+          "info.pitch": "中心距"
+        }
+      }
+    }
+  ]
+}
