@@ -88,7 +88,9 @@ A driver plugin has `"type": "driver"`, `"params": []` and a `driver` section in
 | `framing` | How a job is written: `chunkBytes`, and `ack`/`nak` bytes when the controller confirms each chunk, with `ackTimeoutMs` and `retries`. |
 | `pollMs` | How often the app asks for the status while connected and during a job. |
 | `stopSequence` | The bytes that stop the controller, in hex. **Required.** If the stop depends on the connection (scrambling, checksums), also answer `session.stop` from `connect`. |
-| `capabilities` | What the driver supports: `status`, `jog`, `move`, `home`, `pause`, `job`. The app only offers what you list. List `status`: without it the app can't tell when a job ends. |
+| `capabilities` | What the driver supports: `status`, `jog`, `move`, `home`, `pause`, `job`, `frame`. The app only offers what you list. List `status`: without it the app can't tell when a job ends. `frame`: the controller traces the frame itself (section 5). |
+| `startGraceMs` | How long a controller may take to start after the upload before an Idle status counts as "done" (default 1500). |
+| `experimental` | `true` while the driver hasn't run on real hardware: the laser stays locked until the per-device unlock even when the driver comes from the signed catalogue. |
 | `file` | `ext` and `label` for saving a job as the controller's file. Leave it out if the controller has no file format. |
 | `settings` | Up to 20 device settings, written like plugin parameters (`number`, `int`, `length`, `enum`, `bool`), with labels in `texts`. Use them for things that differ between machines, such as the origin corner. |
 
@@ -103,6 +105,9 @@ Set `minApp` to the first KizamuBeam release with driver plugins (the release af
 - **`connect`** comes once per connection with `device`: name, work area (`bedW`, `bedH`), baud rate, the laser module, the transport in use and the values of your `settings`. Keep what you need in a variable. Answer the handshake bytes, or `null` if there is none. `decode` of the reply may return `ok: false` with a `message` to refuse the connection (wrong controller, no answer).
 - **`status`** must read state and position. When the controller needs several requests (status, X, Y), answer `{ steps: [ … ] }` with up to 16 exchanges; `decode` then gets every reply in `rxs`.
 - **`jog`** (`dx`, `dy` relative, `feed`), **`move`** (`x`, `y` absolute, `feed`), **`home`**, **`pause`**, **`resume`**.
+- **`frame`** (capability `frame`): `path`, the frame's corners `[[x, y], …]`, checked against the work area, plus `feed` and `device`. For controllers that trace a frame themselves (a galvo's red pointer, a preview light). Answer like a command or with a `program` (section 6); `null` lets the app move to each corner instead (needs `move`).
+- **`jobEnd`** comes after every job and driver frame, also after a stop (`ok` false): switch off what the job switched on. `null` when there is nothing to do.
+- `connect` and `jobEnd` may have up to 8192 `steps`, for boards that take a whole table at start-up.
 
 Coordinates are in mm with the origin at the **front left** of the work area. If your controller counts from another corner or in other units, convert in the driver (the templates' `flipY` shows how).
 
@@ -117,6 +122,19 @@ Coordinates are in mm with the origin at the **front left** of the work area. If
 - `bed`, `start`, `startFrom`, `returnHome` and `device` (as in `connect`; `device.transport` is `file` when the user saves the job).
 
 Return `{ data: "hex" }` (written in chunks of `framing.chunkBytes`) or `{ packets: [ "hex", … ] }` (each written whole, for example one UDP datagram with its own checksum). After writing, the app polls the status until the controller is idle again.
+
+Controllers that take a job through a conversation answer `{ program: [ … ] }` instead, a list of operations the app runs in order without calling your code again:
+
+| Operation | Does |
+| --- | --- |
+| `{ send: "hex" }` | write |
+| `{ read: 8, ms: 500 }` | read a reply and drop it |
+| `{ expect: "050101", ms: 2000, reject: ["050100"], error: "…" }` | wait for these bytes; fail on a rejected answer or after `ms` |
+| `{ poll: { send, replyBytes, replyMs }, at: 6, mask: 32, value: 32, everyMs: 5, ms: 60000 }` | ask until a bit of the reply is set (`not: true`: until it differs) |
+| `{ poll: { … }, state: "Idle", live: true, ms: 86400000 }` | ask until your `decode` (as a status reply) reports the state; `live`: shown in the app, pause works, up to 24 h, for one part of a job before the next |
+| `{ delayMs: 100 }` | pace the writes |
+
+Stop works between any two operations and inside every wait; a failed `expect` or `poll` stops the job and shows your `error` text. When `device.transport` is `file`, return `data`. The two examples below use programs: the LaserPecker 2 announces a file and waits for "ready" and "stored", the galvo board gets each packet once it reports it is ready.
 
 Tips:
 
@@ -174,6 +192,7 @@ Publishing works as for every plugin (see [Publishing](plugin-development.md#13-
 
 - One driver per pull request, with a README that names the controllers and firmware versions it was tested with, what works, what doesn't, and where the protocol knowledge comes from.
 - Say which steps of section 7 you did. Expect the maintainers to ask for unit tests with recorded bytes and for a report from a real machine before a driver goes into the catalogue.
+- Or publish it with `"experimental": true` in the `driver` section: it can go into the catalogue for testers, and the laser stays locked until each user unlocks it for their device. Remove the flag once real machines have confirmed it.
 - Until then, share the `.kzp` directly (for example in a GitHub release of your fork, or on Discord). Users install it from file, and it runs laser-off until they unlock it for their device.
 
 ## 9. Troubleshooting
@@ -195,5 +214,7 @@ Publishing works as for every plugin (see [Publishing](plugin-development.md#13-
 | --- | --- |
 | `templates/driver-typescript`, `templates/driver-rust` | A small text protocol: handshake, status, jog, move, a job, a device setting |
 | [`plugins/ruida-driver`](https://github.com/KizamuBeam/kizamubeam/tree/main/plugins/ruida-driver) in the main repository | A real controller over USB and UDP: scrambling with a magic byte, multi-step status reads, a `session` with stop and acknowledgement bytes, packets with checksums, device settings, fast byte building |
+| `plugins/laserpecker-lp2-driver` | Framed serial protocol with checksums, a job `program` with handshakes and paced chunks, one file per layer with `live` polls between them, a preview light as `frame`, a device preset in the pack, byte tests against another program's output |
+| `plugins/bjjcz-galvo-driver` | USB bulk transport, 4000+ start-up commands, readiness polls before each list packet, red-pointer `frame`, `jobEnd`, hex built without byte arrays |
 
 Questions are welcome on [Discord](https://discord.gg/SSr8VHh7EJ) and in the [issues](https://github.com/KizamuBeam/kizamubeam-plugins/issues).

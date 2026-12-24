@@ -1,0 +1,93 @@
+{
+  "format": "kizamubeam-pack",
+  "formatVersion": 2,
+  "id": "org.kizamubeam.bjjcz-galvo-driver",
+  "version": "0.1.0",
+  "minApp": "2.9.35",
+  "name": {
+    "en": "BJJCZ galvo driver (experimental)",
+    "de": "BJJCZ-Galvo-Treiber (experimentell)",
+    "it": "Driver galvo BJJCZ (sperimentale)"
+  },
+  "description": {
+    "en": "Driver for galvo lasers with a BJJCZ (LMC) board, the ones EZCAD2 drives, directly over USB: fiber, CO2 and UV sources, red-light frame, jog with the pointer, pause and resume, jobs. Protocol ported from EtchRay (after balor and MeerK40t); not yet tested on a board, so the laser stays locked until you unlock it for the device. Windows needs the WinUSB driver (Zadig) instead of the EZCAD driver.",
+    "de": "Treiber für Galvo-Laser mit BJJCZ-Karte (LMC), wie sie EZCAD2 steuert, direkt über USB: Faser-, CO2- und UV-Quellen, Rahmen mit dem roten Ziellicht, Joggen, Pause und Fortsetzen, Jobs. Protokoll aus EtchRay übernommen (nach balor und MeerK40t); noch nicht an einer Karte getestet, deshalb bleibt der Laser gesperrt, bis du ihn für das Gerät freigibst. Windows braucht statt des EZCAD-Treibers den WinUSB-Treiber (Zadig).",
+    "it": "Driver per laser galvo con scheda BJJCZ (LMC), quelle gestite da EZCAD2, direttamente via USB: sorgenti a fibra, CO2 e UV, frame con la luce rossa, jog, pausa e ripresa, lavori. Protocollo ripreso da EtchRay (da balor e MeerK40t); non ancora provato su una scheda, quindi il laser resta bloccato finché non lo sblocchi per il dispositivo. Windows richiede il driver WinUSB (Zadig) al posto di quello di EZCAD."
+  },
+  "author": "KizamuBeam (protocol: EtchRay by Walter Senekal, after balor and MeerK40t; GPL-3.0-or-later)",
+  "homepage": "https://github.com/KizamuBeam/kizamubeam-plugins/tree/main/plugins/bjjcz-galvo-driver",
+  "build": [{ "esbuild": "src/index.ts", "out": "dist/driver.js" }],
+  "devices": [
+    {
+      "name": "Galvo (BJJCZ, 110 mm lens)",
+      "vendor": "BJJCZ",
+      "fw": "plugin",
+      "driver": "org.kizamubeam.driver.bjjcz-galvo",
+      "conn": "usb",
+      "bedW": 110,
+      "bedH": 110
+    }
+  ],
+  "plugins": [
+    {
+      "id": "org.kizamubeam.driver.bjjcz-galvo",
+      "type": "driver",
+      "api": 1,
+      "version": 1,
+      "runtime": "js",
+      "code": "@dist/driver.js",
+      "params": [],
+      "driver": {
+        "api": 1,
+        "experimental": true,
+        "transport": { "kinds": ["usb"], "usb": { "ids": [{ "vid": "9588", "pid": "9899" }], "out": "02", "in": "88" } },
+        "pollMs": 250,
+        "stopSequence": "1f0000000000000000000000120000000000000000000000",
+        "capabilities": ["status", "jog", "move", "home", "pause", "job", "frame"],
+        "settings": [
+          { "key": "source", "type": "enum", "options": [["fiber", "source.fiber"], ["co2", "source.co2"], ["uv", "source.uv"]], "def": "fiber" },
+          { "key": "frequency", "type": "number", "min": 1, "max": 4000, "def": 30 },
+          { "key": "flipX", "type": "bool", "def": false },
+          { "key": "flipY", "type": "bool", "def": true },
+          { "key": "swapXY", "type": "bool", "def": true },
+          { "key": "jumpSpeed", "type": "number", "min": 1, "max": 20000, "def": 2000 },
+          { "key": "lightSpeed", "type": "number", "min": 1, "max": 20000, "def": 3000 },
+          { "key": "frameLoops", "type": "int", "min": 1, "max": 100, "def": 10 },
+          { "key": "laserOnDelay", "type": "number", "min": -10000, "max": 10000, "def": 100 },
+          { "key": "laserOffDelay", "type": "number", "min": -10000, "max": 10000, "def": 100 },
+          { "key": "polygonDelay", "type": "number", "min": 0, "max": 100000, "def": 100 },
+          { "key": "moDelay", "type": "number", "min": 0, "max": 1000, "def": 8 }
+        ]
+      },
+      "texts": {
+        "en": {
+          "name": "BJJCZ galvo (experimental)",
+          "source": "Laser source", "source.fiber": "Fiber", "source.co2": "CO2", "source.uv": "UV",
+          "frequency": "Pulse frequency (kHz)",
+          "flipX": "Flip X", "flipY": "Flip Y", "swapXY": "Swap X and Y",
+          "jumpSpeed": "Travel speed (mm/s)", "lightSpeed": "Red-light frame speed (mm/s)", "frameLoops": "Frame: times round",
+          "laserOnDelay": "Laser on delay (µs)", "laserOffDelay": "Laser off delay (µs)", "polygonDelay": "Polygon delay (µs)",
+          "moDelay": "Fiber MO warm-up (ms)"
+        },
+        "de": {
+          "name": "BJJCZ-Galvo (experimentell)",
+          "source": "Laserquelle", "source.fiber": "Faser", "source.co2": "CO2", "source.uv": "UV",
+          "frequency": "Pulsfrequenz (kHz)",
+          "flipX": "X spiegeln", "flipY": "Y spiegeln", "swapXY": "X und Y tauschen",
+          "jumpSpeed": "Leerfahrt (mm/s)", "lightSpeed": "Rahmen mit Ziellicht (mm/s)", "frameLoops": "Rahmen: Umläufe",
+          "laserOnDelay": "Laser-Ein-Verzögerung (µs)", "laserOffDelay": "Laser-Aus-Verzögerung (µs)", "polygonDelay": "Eckenverzögerung (µs)",
+          "moDelay": "Faser: MO-Vorlauf (ms)"
+        },
+        "it": {
+          "name": "Galvo BJJCZ (sperimentale)",
+          "source": "Sorgente laser", "source.fiber": "Fibra", "source.co2": "CO2", "source.uv": "UV",
+          "frequency": "Frequenza degli impulsi (kHz)",
+          "flipX": "Specchia X", "flipY": "Specchia Y", "swapXY": "Scambia X e Y",
+          "jumpSpeed": "Velocità di spostamento (mm/s)", "lightSpeed": "Frame con luce rossa (mm/s)", "frameLoops": "Frame: giri",
+          "laserOnDelay": "Ritardo accensione laser (µs)", "laserOffDelay": "Ritardo spegnimento laser (µs)", "polygonDelay": "Ritardo agli angoli (µs)",
+          "moDelay": "Fibra: preriscaldamento MO (ms)"
+        }
+      }
+    }
+  ]
+}

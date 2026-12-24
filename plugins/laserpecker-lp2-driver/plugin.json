@@ -1,0 +1,73 @@
+{
+  "format": "kizamubeam-pack",
+  "formatVersion": 2,
+  "id": "org.kizamubeam.laserpecker-lp2-driver",
+  "version": "0.1.0",
+  "minApp": "2.9.35",
+  "name": {
+    "en": "LaserPecker 2 driver (experimental)",
+    "de": "LaserPecker-2-Treiber (experimentell)",
+    "it": "Driver LaserPecker 2 (sperimentale)"
+  },
+  "description": {
+    "en": "Driver for the LaserPecker 2 over USB (serial, 460800 baud): status, red-light preview as frame, pause and resume, and jobs as line work (one file per layer). Protocol ported from EtchRay, where it was tested on the machine; this port has not been run on an LP2 yet, so the laser stays locked until you unlock it for the device.",
+    "de": "Treiber für den LaserPecker 2 über USB (seriell, 460800 Baud): Status, Rahmen als Vorschau mit dem Ziellicht, Pause und Fortsetzen und Jobs als Linienarbeit (eine Datei pro Layer). Protokoll aus EtchRay übernommen, wo es an der Maschine getestet wurde; diese Portierung lief noch nicht an einem LP2, deshalb bleibt der Laser gesperrt, bis du ihn für das Gerät freigibst.",
+    "it": "Driver per LaserPecker 2 via USB (seriale, 460800 baud): stato, anteprima con luce di puntamento come frame, pausa e ripresa, e lavori come linee (un file per livello). Protocollo ripreso da EtchRay, dove è stato provato sulla macchina; questa versione non è ancora stata provata su un LP2, quindi il laser resta bloccato finché non lo sblocchi per il dispositivo."
+  },
+  "author": "KizamuBeam (protocol: EtchRay by Walter Senekal, GPL-3.0-or-later)",
+  "homepage": "https://github.com/KizamuBeam/kizamubeam-plugins/tree/main/plugins/laserpecker-lp2-driver",
+  "build": [{ "esbuild": "src/index.ts", "out": "dist/driver.js" }],
+  "devices": [
+    {
+      "name": "LaserPecker 2",
+      "vendor": "LaserPecker",
+      "fw": "plugin",
+      "driver": "org.kizamubeam.driver.laserpecker-lp2",
+      "conn": "serial",
+      "baud": 460800,
+      "bedW": 100,
+      "bedH": 100
+    }
+  ],
+  "plugins": [
+    {
+      "id": "org.kizamubeam.driver.laserpecker-lp2",
+      "type": "driver",
+      "api": 1,
+      "version": 1,
+      "runtime": "js",
+      "code": "@dist/driver.js",
+      "params": [],
+      "driver": {
+        "api": 1,
+        "experimental": true,
+        "transport": { "kinds": ["serial"], "baud": 460800 },
+        "pollMs": 500,
+        "startGraceMs": 5000,
+        "stopSequence": "aabb190103006500000000000000000000000000000000000001006aaabb08ff000000000000ff",
+        "capabilities": ["status", "pause", "job", "frame"],
+        "settings": [
+          { "key": "previewSeconds", "type": "int", "min": 0, "max": 60, "def": 10 },
+          { "key": "previewPower", "type": "int", "min": 1, "max": 10, "def": 1 }
+        ]
+      },
+      "texts": {
+        "en": {
+          "name": "LaserPecker 2 (experimental)",
+          "previewSeconds": "Frame preview (s, 0 = until Stop)",
+          "previewPower": "Preview light power (1 = as the LP2 app)"
+        },
+        "de": {
+          "name": "LaserPecker 2 (experimentell)",
+          "previewSeconds": "Rahmen-Vorschau (s, 0 = bis Stopp)",
+          "previewPower": "Leistung des Ziellichts (1 = wie die LP2-App)"
+        },
+        "it": {
+          "name": "LaserPecker 2 (sperimentale)",
+          "previewSeconds": "Anteprima del frame (s, 0 = fino ad Arresto)",
+          "previewPower": "Potenza della luce di puntamento (1 = come l'app LP2)"
+        }
+      }
+    }
+  ]
+}
