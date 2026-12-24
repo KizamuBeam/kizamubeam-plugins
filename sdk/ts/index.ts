@@ -721,8 +721,8 @@ export function defineFill<P extends Params = Params>(fill: Fill<P>) {
 // bytes. Bytes are lower-case hex strings (see hex() and fromHex()). The app keeps the port, the stop, the
 // work-area check and the laser lock; see docs/driver-plugins.md.
 
-/** How the controller is reached on this connection; "file" when the app saves the job instead */
-export type DriverTransport = 'serial' | 'tcp' | 'udp' | 'file';
+/** How the controller is reached on this connection ("usb": bulk endpoints, desktop only); "file" when the app saves the job instead */
+export type DriverTransport = 'serial' | 'tcp' | 'udp' | 'usb' | 'file';
 
 /** Device settings the app passes to every call */
 export interface DriverDevice {
