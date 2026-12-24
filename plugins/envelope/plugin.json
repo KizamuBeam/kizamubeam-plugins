@@ -1,0 +1,508 @@
+{
+  "format": "kizamubeam-pack",
+  "formatVersion": 2,
+  "id": "org.kizamubeam.envelope",
+  "version": "1.0.0",
+  "minApp": "2.9.33",
+  "name": {
+    "en": "Envelope",
+    "de": "Umschlag",
+    "it": "Busta",
+    "es": "Sobre",
+    "pt-BR": "Envelope",
+    "zh-Hans": "信封"
+  },
+  "description": {
+    "en": "Envelope net for cards in C7, C6, DL, B6, C5, square or any size, with pointed, straight or round flap.",
+    "de": "Zuschnitt eines Briefumschlags für Karten in C7, C6, DL, B6, C5, quadratisch oder eigener Größe, mit spitzer, gerader oder runder Lasche.",
+    "it": "Sviluppo di una busta per biglietti C7, C6, DL, B6, C5, quadrata o su misura, con patta a punta, dritta o tonda.",
+    "es": "Plantilla de sobre para tarjetas C7, C6, DL, B6, C5, cuadrado o a medida, con solapa en pico, recta o redonda.",
+    "pt-BR": "Planificação de envelope para cartões C7, C6, DL, B6, C5, quadrado ou sob medida, com aba pontuda, reta ou redonda.",
+    "zh-Hans": "适用于 C7、C6、DL、B6、C5、方形或自定义尺寸卡片的信封展开图，封口可选尖形、平直或圆形。"
+  },
+  "author": "KizamuBeam",
+  "homepage": "https://github.com/KizamuBeam/kizamubeam-plugins/tree/main/plugins/envelope",
+  "build": [
+    {
+      "esbuild": "src/index.ts",
+      "out": "dist/envelope.js"
+    }
+  ],
+  "plugins": [
+    {
+      "id": "org.kizamubeam.envelope",
+      "type": "generator",
+      "kind": "part",
+      "category": "box",
+      "api": 1,
+      "version": 1,
+      "runtime": "js",
+      "code": "@dist/envelope.js",
+      "icon": "box",
+      "context": [
+        "workArea"
+      ],
+      "dialog": {
+        "version": 1
+      },
+      "params": [
+        {
+          "key": "size",
+          "type": "enum",
+          "options": [
+            [
+              "c7",
+              "size.c7"
+            ],
+            [
+              "c6",
+              "size.c6"
+            ],
+            [
+              "dl",
+              "size.dl"
+            ],
+            [
+              "b6",
+              "size.b6"
+            ],
+            [
+              "c5",
+              "size.c5"
+            ],
+            [
+              "sq150",
+              "size.sq150"
+            ],
+            [
+              "custom",
+              "size.custom"
+            ]
+          ],
+          "def": "c6"
+        },
+        {
+          "key": "width",
+          "type": "length",
+          "min": 30,
+          "max": 500,
+          "def": 148,
+          "title": "width.title",
+          "showIf": {
+            "eq": [
+              "size",
+              "custom"
+            ]
+          }
+        },
+        {
+          "key": "height",
+          "type": "length",
+          "min": 30,
+          "max": 500,
+          "def": 105,
+          "title": "height.title",
+          "showIf": {
+            "eq": [
+              "size",
+              "custom"
+            ]
+          }
+        },
+        {
+          "key": "room",
+          "type": "length",
+          "min": 0,
+          "max": 30,
+          "def": 4,
+          "title": "room.title",
+          "showIf": {
+            "eq": [
+              "size",
+              "custom"
+            ]
+          }
+        },
+        {
+          "key": "flap",
+          "type": "enum",
+          "options": [
+            [
+              "pointed",
+              "flap.pointed"
+            ],
+            [
+              "straight",
+              "flap.straight"
+            ],
+            [
+              "round",
+              "flap.round"
+            ]
+          ],
+          "def": "pointed"
+        },
+        {
+          "key": "flapDepth",
+          "type": "int",
+          "min": 15,
+          "max": 90,
+          "def": 45,
+          "title": "flapDepth.title"
+        },
+        {
+          "key": "bottomFlap",
+          "type": "int",
+          "min": 20,
+          "max": 90,
+          "def": 50,
+          "title": "bottomFlap.title",
+          "advanced": true
+        },
+        {
+          "key": "sideFlap",
+          "type": "int",
+          "min": 5,
+          "max": 40,
+          "def": 16,
+          "title": "sideFlap.title",
+          "advanced": true
+        },
+        {
+          "key": "corner",
+          "type": "length",
+          "min": 0,
+          "max": 20,
+          "def": 3
+        },
+        {
+          "key": "folds",
+          "type": "enum",
+          "options": [
+            [
+              "score",
+              "folds.score"
+            ],
+            [
+              "perforate",
+              "folds.perforate"
+            ],
+            [
+              "none",
+              "folds.none"
+            ]
+          ],
+          "def": "score",
+          "title": "folds.title"
+        },
+        {
+          "key": "dash",
+          "type": "length",
+          "min": 0.5,
+          "max": 20,
+          "def": 3,
+          "showIf": {
+            "eq": [
+              "folds",
+              "perforate"
+            ]
+          },
+          "advanced": true
+        },
+        {
+          "key": "gap",
+          "type": "length",
+          "min": 0.3,
+          "max": 20,
+          "def": 1.5,
+          "showIf": {
+            "eq": [
+              "folds",
+              "perforate"
+            ]
+          },
+          "advanced": true
+        }
+      ],
+      "previewImage": "@preview.png",
+      "texts": {
+        "en": {
+          "name": "Envelope",
+          "desc": "Envelope net for cards in C7, C6, DL, B6, C5, square or any size, with pointed, straight or round flap.",
+          "keys": "envelope card letter wedding invitation paper packaging dieline",
+          "size": "Size",
+          "size.c7": "C7 (114 × 81 mm, for A7)",
+          "size.c6": "C6 (162 × 114 mm, for A6)",
+          "size.dl": "DL (220 × 110 mm)",
+          "size.b6": "B6 (176 × 125 mm)",
+          "size.c5": "C5 (229 × 162 mm, for A5)",
+          "size.sq150": "Square 150 mm",
+          "size.custom": "For a card size",
+          "width": "Card width",
+          "width.title": "Width of the card that goes in.",
+          "height": "Card height",
+          "height.title": "Height of the card that goes in.",
+          "room": "Room for the card",
+          "room.title": "The envelope is this much wider and higher than the card.",
+          "flap": "Closing flap",
+          "flap.pointed": "Pointed",
+          "flap.straight": "Straight",
+          "flap.round": "Round",
+          "flapDepth": "Flap depth (%)",
+          "flapDepth.title": "Depth of the closing flap in per cent of the envelope height.",
+          "bottomFlap": "Bottom flap (%)",
+          "bottomFlap.title": "Depth of the bottom flap, glued over the side flaps, in per cent of the height.",
+          "sideFlap": "Side flaps (%)",
+          "sideFlap.title": "Width of each side flap in per cent of the envelope width.",
+          "corner": "Flap corner radius",
+          "round-too-deep": "A round flap can be at most half as deep as the envelope is wide.",
+          "flaps-short": "Top and bottom flap together cover less than 60 % of the height: the envelope may not close well.",
+          "sides-wide": "Side flaps over 25 % of the width overlap in the middle.",
+          "info.envelope": "Envelope",
+          "info.card": "Card up to",
+          "folds": "Fold lines",
+          "folds.title": "Scored: engraved lightly on a separate layer. Perforated: short cuts with bridges. None: fold by hand.",
+          "folds.score": "Scored (own layer)",
+          "folds.perforate": "Perforated",
+          "folds.none": "None",
+          "dash": "Cut length",
+          "gap": "Bridge length",
+          "dash-long": "The perforation has only a few cuts: shorten cut or bridge length.",
+          "too-big": "The net ({w} × {h} mm) is larger than the work area ({aw} × {ah} mm).",
+          "info.net": "Flat net",
+          "info.folds": "Fold lines"
+        },
+        "de": {
+          "name": "Umschlag",
+          "desc": "Zuschnitt eines Briefumschlags für Karten in C7, C6, DL, B6, C5, quadratisch oder eigener Größe, mit spitzer, gerader oder runder Lasche.",
+          "keys": "Umschlag Briefumschlag Kuvert Karte Einladung Hochzeit Papier Verpackung",
+          "size": "Format",
+          "size.c7": "C7 (114 × 81 mm, für A7)",
+          "size.c6": "C6 (162 × 114 mm, für A6)",
+          "size.dl": "DIN lang (220 × 110 mm)",
+          "size.b6": "B6 (176 × 125 mm)",
+          "size.c5": "C5 (229 × 162 mm, für A5)",
+          "size.sq150": "Quadratisch 150 mm",
+          "size.custom": "Für eine Kartengröße",
+          "width": "Kartenbreite",
+          "width.title": "Breite der Karte, die hineinkommt.",
+          "height": "Kartenhöhe",
+          "height.title": "Höhe der Karte, die hineinkommt.",
+          "room": "Luft für die Karte",
+          "room.title": "So viel breiter und höher als die Karte wird der Umschlag.",
+          "flap": "Verschlusslasche",
+          "flap.pointed": "Spitz",
+          "flap.straight": "Gerade",
+          "flap.round": "Rund",
+          "flapDepth": "Laschentiefe (%)",
+          "flapDepth.title": "Tiefe der Verschlusslasche in Prozent der Umschlaghöhe.",
+          "bottomFlap": "Bodenlasche (%)",
+          "bottomFlap.title": "Tiefe der Bodenlasche, die über die Seitenlaschen geklebt wird, in Prozent der Höhe.",
+          "sideFlap": "Seitenlaschen (%)",
+          "sideFlap.title": "Breite jeder Seitenlasche in Prozent der Umschlagbreite.",
+          "corner": "Eckenradius der Laschen",
+          "round-too-deep": "Eine runde Lasche darf höchstens halb so tief sein, wie der Umschlag breit ist.",
+          "flaps-short": "Ober- und Bodenlasche decken zusammen weniger als 60 % der Höhe: Der Umschlag schließt eventuell schlecht.",
+          "sides-wide": "Seitenlaschen über 25 % der Breite überlappen sich in der Mitte.",
+          "info.envelope": "Umschlag",
+          "info.card": "Karte bis",
+          "folds": "Falzlinien",
+          "folds.title": "Rillen: leicht graviert auf eigenem Layer. Perforiert: kurze Schnitte mit Stegen. Keine: von Hand falzen.",
+          "folds.score": "Rillen (eigener Layer)",
+          "folds.perforate": "Perforiert",
+          "folds.none": "Keine",
+          "dash": "Schnittlänge",
+          "gap": "Steglänge",
+          "dash-long": "Die Perforation hat nur wenige Schnitte: Schnitt- oder Steglänge verkürzen.",
+          "too-big": "Der Zuschnitt ({w} × {h} mm) ist größer als die Arbeitsfläche ({aw} × {ah} mm).",
+          "info.net": "Zuschnitt",
+          "info.folds": "Falzlinien"
+        },
+        "it": {
+          "name": "Busta",
+          "desc": "Sviluppo di una busta per biglietti C7, C6, DL, B6, C5, quadrata o su misura, con patta a punta, dritta o tonda.",
+          "keys": "busta lettera biglietto invito matrimonio carta confezione",
+          "size": "Formato",
+          "size.c7": "C7 (114 × 81 mm, per A7)",
+          "size.c6": "C6 (162 × 114 mm, per A6)",
+          "size.dl": "DL (220 × 110 mm)",
+          "size.b6": "B6 (176 × 125 mm)",
+          "size.c5": "C5 (229 × 162 mm, per A5)",
+          "size.sq150": "Quadrata 150 mm",
+          "size.custom": "Per una misura di biglietto",
+          "width": "Larghezza biglietto",
+          "width.title": "Larghezza del biglietto da inserire.",
+          "height": "Altezza biglietto",
+          "height.title": "Altezza del biglietto da inserire.",
+          "room": "Spazio per il biglietto",
+          "room.title": "La busta è più larga e più alta del biglietto di questo valore.",
+          "flap": "Patta di chiusura",
+          "flap.pointed": "A punta",
+          "flap.straight": "Dritta",
+          "flap.round": "Tonda",
+          "flapDepth": "Profondità patta (%)",
+          "flapDepth.title": "Profondità della patta in percentuale dell’altezza della busta.",
+          "bottomFlap": "Patta inferiore (%)",
+          "bottomFlap.title": "Profondità della patta inferiore, incollata sulle laterali, in percentuale dell’altezza.",
+          "sideFlap": "Patte laterali (%)",
+          "sideFlap.title": "Larghezza di ogni patta laterale in percentuale della larghezza.",
+          "corner": "Raggio angoli patte",
+          "round-too-deep": "Una patta tonda può essere profonda al massimo metà della larghezza.",
+          "flaps-short": "Patta superiore e inferiore coprono meno del 60 % dell’altezza: la busta potrebbe chiudere male.",
+          "sides-wide": "Patte laterali oltre il 25 % della larghezza si sovrappongono al centro.",
+          "info.envelope": "Busta",
+          "info.card": "Biglietto fino a",
+          "folds": "Linee di piega",
+          "folds.title": "Cordonatura: incisa leggermente su un livello a parte. Perforata: tagli brevi con ponti. Nessuna: piega a mano.",
+          "folds.score": "Cordonate (livello proprio)",
+          "folds.perforate": "Perforate",
+          "folds.none": "Nessuna",
+          "dash": "Lunghezza taglio",
+          "gap": "Lunghezza ponte",
+          "dash-long": "La perforazione ha pochi tagli: accorcia taglio o ponte.",
+          "too-big": "Lo sviluppo ({w} × {h} mm) è più grande dell’area di lavoro ({aw} × {ah} mm).",
+          "info.net": "Sviluppo",
+          "info.folds": "Linee di piega"
+        },
+        "es": {
+          "name": "Sobre",
+          "desc": "Plantilla de sobre para tarjetas C7, C6, DL, B6, C5, cuadrado o a medida, con solapa en pico, recta o redonda.",
+          "keys": "sobre carta tarjeta invitación boda papel embalaje",
+          "size": "Tamaño",
+          "size.c7": "C7 (114 × 81 mm, para A7)",
+          "size.c6": "C6 (162 × 114 mm, para A6)",
+          "size.dl": "DL (220 × 110 mm)",
+          "size.b6": "B6 (176 × 125 mm)",
+          "size.c5": "C5 (229 × 162 mm, para A5)",
+          "size.sq150": "Cuadrado 150 mm",
+          "size.custom": "Para un tamaño de tarjeta",
+          "width": "Ancho de tarjeta",
+          "width.title": "Ancho de la tarjeta que va dentro.",
+          "height": "Alto de tarjeta",
+          "height.title": "Alto de la tarjeta que va dentro.",
+          "room": "Holgura para la tarjeta",
+          "room.title": "El sobre es esto más ancho y alto que la tarjeta.",
+          "flap": "Solapa de cierre",
+          "flap.pointed": "En pico",
+          "flap.straight": "Recta",
+          "flap.round": "Redonda",
+          "flapDepth": "Profundidad de solapa (%)",
+          "flapDepth.title": "Profundidad de la solapa en porcentaje del alto del sobre.",
+          "bottomFlap": "Solapa inferior (%)",
+          "bottomFlap.title": "Profundidad de la solapa inferior, pegada sobre las laterales, en porcentaje del alto.",
+          "sideFlap": "Solapas laterales (%)",
+          "sideFlap.title": "Ancho de cada solapa lateral en porcentaje del ancho.",
+          "corner": "Radio de esquinas de solapas",
+          "round-too-deep": "Una solapa redonda puede tener como máximo la mitad del ancho del sobre.",
+          "flaps-short": "Las solapas superior e inferior cubren menos del 60 % del alto: puede cerrar mal.",
+          "sides-wide": "Solapas laterales de más del 25 % del ancho se solapan en el centro.",
+          "info.envelope": "Sobre",
+          "info.card": "Tarjeta hasta",
+          "folds": "Líneas de pliegue",
+          "folds.title": "Hendido: grabado suave en una capa aparte. Perforado: cortes cortos con puentes. Ninguno: doblar a mano.",
+          "folds.score": "Hendidas (capa propia)",
+          "folds.perforate": "Perforadas",
+          "folds.none": "Ninguna",
+          "dash": "Longitud de corte",
+          "gap": "Longitud de puente",
+          "dash-long": "La perforación tiene pocos cortes: acorta el corte o el puente.",
+          "too-big": "La plantilla ({w} × {h} mm) es mayor que el área de trabajo ({aw} × {ah} mm).",
+          "info.net": "Plantilla plana",
+          "info.folds": "Líneas de pliegue"
+        },
+        "pt-BR": {
+          "name": "Envelope",
+          "desc": "Planificação de envelope para cartões C7, C6, DL, B6, C5, quadrado ou sob medida, com aba pontuda, reta ou redonda.",
+          "keys": "envelope carta cartão convite casamento papel embalagem",
+          "size": "Tamanho",
+          "size.c7": "C7 (114 × 81 mm, para A7)",
+          "size.c6": "C6 (162 × 114 mm, para A6)",
+          "size.dl": "DL (220 × 110 mm)",
+          "size.b6": "B6 (176 × 125 mm)",
+          "size.c5": "C5 (229 × 162 mm, para A5)",
+          "size.sq150": "Quadrado 150 mm",
+          "size.custom": "Para um tamanho de cartão",
+          "width": "Largura do cartão",
+          "width.title": "Largura do cartão que vai dentro.",
+          "height": "Altura do cartão",
+          "height.title": "Altura do cartão que vai dentro.",
+          "room": "Folga para o cartão",
+          "room.title": "O envelope fica isto mais largo e alto que o cartão.",
+          "flap": "Aba de fechamento",
+          "flap.pointed": "Pontuda",
+          "flap.straight": "Reta",
+          "flap.round": "Redonda",
+          "flapDepth": "Profundidade da aba (%)",
+          "flapDepth.title": "Profundidade da aba em percentual da altura do envelope.",
+          "bottomFlap": "Aba inferior (%)",
+          "bottomFlap.title": "Profundidade da aba inferior, colada sobre as laterais, em percentual da altura.",
+          "sideFlap": "Abas laterais (%)",
+          "sideFlap.title": "Largura de cada aba lateral em percentual da largura.",
+          "corner": "Raio dos cantos das abas",
+          "round-too-deep": "Uma aba redonda pode ter no máximo metade da largura do envelope.",
+          "flaps-short": "As abas superior e inferior cobrem menos de 60 % da altura: pode fechar mal.",
+          "sides-wide": "Abas laterais acima de 25 % da largura se sobrepõem no meio.",
+          "info.envelope": "Envelope",
+          "info.card": "Cartão até",
+          "folds": "Linhas de dobra",
+          "folds.title": "Vinco: gravado leve numa camada própria. Perfurado: cortes curtos com pontes. Nenhum: dobrar à mão.",
+          "folds.score": "Vincadas (camada própria)",
+          "folds.perforate": "Perfuradas",
+          "folds.none": "Nenhuma",
+          "dash": "Comprimento do corte",
+          "gap": "Comprimento da ponte",
+          "dash-long": "A perfuração tem poucos cortes: encurte o corte ou a ponte.",
+          "too-big": "A planificação ({w} × {h} mm) é maior que a área de trabalho ({aw} × {ah} mm).",
+          "info.net": "Planificação",
+          "info.folds": "Linhas de dobra"
+        },
+        "zh-Hans": {
+          "name": "信封",
+          "desc": "适用于 C7、C6、DL、B6、C5、方形或自定义尺寸卡片的信封展开图，封口可选尖形、平直或圆形。",
+          "keys": "信封 卡片 请柬 婚礼 纸 包装 envelope",
+          "size": "尺寸",
+          "size.c7": "C7（114 × 81 mm，装 A7）",
+          "size.c6": "C6（162 × 114 mm，装 A6）",
+          "size.dl": "DL（220 × 110 mm）",
+          "size.b6": "B6（176 × 125 mm）",
+          "size.c5": "C5（229 × 162 mm，装 A5）",
+          "size.sq150": "方形 150 mm",
+          "size.custom": "按卡片尺寸",
+          "width": "卡片宽度",
+          "width.title": "要装入的卡片宽度。",
+          "height": "卡片高度",
+          "height.title": "要装入的卡片高度。",
+          "room": "卡片余量",
+          "room.title": "信封比卡片宽、高出的量。",
+          "flap": "封口舌",
+          "flap.pointed": "尖形",
+          "flap.straight": "平直",
+          "flap.round": "圆形",
+          "flapDepth": "封口舌深度（%）",
+          "flapDepth.title": "封口舌深度占信封高度的百分比。",
+          "bottomFlap": "底舌（%）",
+          "bottomFlap.title": "底舌（粘在侧舌上）深度占高度的百分比。",
+          "sideFlap": "侧舌（%）",
+          "sideFlap.title": "每个侧舌宽度占信封宽度的百分比。",
+          "corner": "舌片圆角半径",
+          "round-too-deep": "圆形封口舌深度最多为信封宽度的一半。",
+          "flaps-short": "上下舌片合计不足高度的 60%：信封可能封不好。",
+          "sides-wide": "侧舌超过宽度的 25% 会在中间重叠。",
+          "info.envelope": "信封",
+          "info.card": "卡片最大",
+          "folds": "折线",
+          "folds.title": "压痕：在单独图层上轻刻。打孔：带连接点的短切口。无：手工折叠。",
+          "folds.score": "压痕（单独图层）",
+          "folds.perforate": "打孔",
+          "folds.none": "无",
+          "dash": "切口长度",
+          "gap": "连接点长度",
+          "dash-long": "打孔切口太少：请缩短切口或连接点长度。",
+          "too-big": "展开图（{w} × {h} mm）大于工作区域（{aw} × {ah} mm）。",
+          "info.net": "展开尺寸",
+          "info.folds": "折线长度"
+        }
+      }
+    }
+  ]
+}
