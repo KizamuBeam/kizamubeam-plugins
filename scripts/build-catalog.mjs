@@ -96,6 +96,10 @@ if (existsSync(pluginsDir)) {
           if (!categoryLabels[pl.category][l]) categoryLabels[pl.category][l] = lbl.slice(0, 60);
         }
       }
+      const drivers = plugs.flatMap((x) => {
+        const d = catalogDriver(x);
+        return d ? [d] : [];
+      });
 
       entries.push({
         id: raw.id,
@@ -114,6 +118,7 @@ if (existsSync(pluginsDir)) {
         ...(network.length ? { network } : {}),
         ...(categories.length ? { categories } : {}),
         ...(Object.keys(categoryLabels).length ? { categoryLabels } : {}),
+        ...(drivers.length ? { drivers: drivers.slice(0, 16) } : {}),
         ...catalogImages(raw),
         source: `${REPO}/plugins/${dirName}`,
         file,
@@ -127,6 +132,37 @@ if (existsSync(pluginsDir)) {
 }
 
 entries.sort((a, b) => a.id.localeCompare(b.id));
+
+/**
+ * A driver plugin with a `driver.discover` probe, for the app's network search: id, name per language and the probe
+ * with its ports taken from the transport section, the way the app resolves them. The app checks the probe again.
+ */
+function catalogDriver(x) {
+  const d = x?.driver?.discover;
+  if (x?.type !== 'driver' || !d || typeof d !== 'object') return null;
+  const tr = x.driver.transport ?? {};
+  const hex = (v) => (typeof v === 'string' ? v.replace(/\s+/g, '').toLowerCase() : v);
+  const port = d.port ?? tr.port;
+  const localPort = d.transport === 'udp' ? (d.localPort ?? tr.localPort) : undefined;
+  if (!port) throw new Error(`${x.id}: driver.discover needs a port (or transport.port)`);
+  const name = {};
+  for (const [l, dict] of Object.entries(x.texts ?? {})) {
+    if (typeof dict?.name === 'string' && dict.name.trim()) name[l] = dict.name.trim().slice(0, 80);
+  }
+  return {
+    id: x.id,
+    name,
+    discover: {
+      transport: d.transport,
+      port,
+      ...(localPort ? { localPort } : {}),
+      send: hex(d.send ?? ''),
+      ...(Array.isArray(d.expect) ? { expect: d.expect.map(hex) } : {}),
+      ...(Array.isArray(d.expectText) ? { expectText: d.expectText } : {}),
+      ...(d.waitMs ? { waitMs: d.waitMs } : {}),
+    },
+  };
+}
 
 const catalogJson =
   JSON.stringify(
