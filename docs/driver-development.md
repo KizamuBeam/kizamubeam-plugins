@@ -93,6 +93,7 @@ A driver plugin has `"type": "driver"`, `"params": []` and a `driver` section in
 | `startGraceMs` | How long a controller may take to start after the upload before an Idle status counts as "done" (default 1500). |
 | `experimental` | `true` while the driver hasn't run on real hardware: the laser stays locked until the per-device unlock even when the driver comes from the signed catalogue. |
 | `file` | `ext` and `label` for saving a job as the controller's file. Leave it out if the controller has no file format. |
+| `discover` | Optional: a short query for **Find lasers on the network**, so the app finds your controller, even before the user installed your driver. `{ "transport": "udp", "send": "hex", "expect": ["hex prefix"], "waitMs": 400 }`, or `expectText` for texts the reply contains; `port` and `localPort` default to `transport`. It must only ask: no settings, no motion, no laser. Set `minApp` to the first release that includes KizamuBeam PR #675. See section 7. |
 | `settings` | Up to 20 device settings, written like plugin parameters (`number`, `int`, `length`, `enum`, `bool`), with labels in `texts`. Use them for things that differ between machines, such as the origin corner. |
 
 Labels and the driver's name go into `texts` (English at least, German and Italian welcome). Unknown fields are refused, so `plugin:check` catches typos. Full schema: [Manifest: `driver` section](https://github.com/KizamuBeam/kizamubeam/blob/main/docs/driver-plugins.md#manifest-driver-section).
@@ -190,6 +191,15 @@ Install your `.kzp` from file (**File → Extensions … → Install …**). Bec
 Only now unlock the laser for your device and run a small job at low power, with eye protection, the lid closed, the exhaust on and your hand near the emergency stop. Then try engraving and cutting, several layers and a long job.
 
 Write in your pull request which of these steps you did and on which controller and firmware.
+
+### Network discovery
+
+If your driver has `driver.discover`, check it like the rest: the query must be one your controller answers in any
+state, without side effects (a status or ID read, never a setting or a move). In the app, run **Laser → Device →
+Devices … → Find lasers on the network …** with the controller switched on and once with it off: it should appear
+once, and nothing else on the network should match. The catalogue copies the query into its entry (`drivers`), so
+the search can offer your driver to users who haven't installed it. The reference Ruida driver in the main repository
+has an example.
 
 ## 8. Publishing
 
