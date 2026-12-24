@@ -85,6 +85,7 @@ A driver plugin has `"type": "driver"`, `"params": []` and a `driver` section in
 | `transport.baud`, `transport.port` | The usual baud rate and network port. The device dialog fills them in when the user picks your driver. |
 | `transport.localPort` | Only for UDP controllers that answer a fixed port instead of the sender. |
 | `transport.usb` | Required with `usb`: `ids` (the devices you support, `{ "vid": "9588", "pid": "9899" }`, 4 hex digits each), `interface` (default 0), the bulk endpoints `out` (e.g. `"02"`) and `in` (e.g. `"88"`), and `readBytes` (size of one read, default 512). The app lists and opens only these devices. Each `send` is one bulk transfer. USB works only in the desktop app. On Windows the user needs the WinUSB driver (Zadig), on Linux a udev rule; the app's manual explains both. Set `minApp` to the first release that includes USB (KizamuBeam PR #661). |
+| `transport.usb` (optional fields) | `endpoints`: up to 8 further bulk endpoints (`"02"`, `"84"`), which steps and program operations name with `ep` / `replyEp`. `init`: up to 8 vendor control requests sent after opening, `{ "request": "b1", "value": 258, "index": 0, "data": "hex" }` (a CH341 switched to EPP mode for the K40 and Moshiboard). `clearHalt: true` clears stalled endpoints on opening. `announce: { "out": "01", "in": "81", "bytes": 2, "ok": "01", "retries": 10 }`: before every write its length goes to an interrupt endpoint and the app waits for the go-ahead byte (Newly boards). Set `minApp` to the first release that includes KizamuBeam PR #669. |
 | `framing` | How a job is written: `chunkBytes`, and `ack`/`nak` bytes when the controller confirms each chunk, with `ackTimeoutMs` and `retries`. |
 | `pollMs` | How often the app asks for the status while connected and during a job. |
 | `stopSequence` | The bytes that stop the controller, in hex. **Required.** If the stop depends on the connection (scrambling, checksums), also answer `session.stop` from `connect`. |
@@ -132,7 +133,11 @@ Controllers that take a job through a conversation answer `{ program: [ … ] }`
 | `{ expect: "050101", ms: 2000, reject: ["050100"], error: "…" }` | wait for these bytes; fail on a rejected answer or after `ms` |
 | `{ poll: { send, replyBytes, replyMs }, at: 6, mask: 32, value: 32, everyMs: 5, ms: 60000 }` | ask until a bit of the reply is set (`not: true`: until it differs) |
 | `{ poll: { … }, state: "Idle", live: true, ms: 86400000 }` | ask until your `decode` (as a status reply) reports the state; `live`: shown in the app, pause works, up to 24 h, for one part of a job before the next |
+| `{ poll: { … }, at: 1, value: 205, fail: [237, 239], ms: 10000 }` | ask until the code comes; a `fail` code ends the job at once |
+| `{ packet: "hex", poll: { send: "a0", replyBytes: 6 }, at: 1, ready: [206], resend: [207], fail: [239], retries: 3, ms: 600000 }` | a packet the controller confirms through its status: wait for a `ready` code, write, wait again; a `resend` code (bad checksum) writes it again, up to `retries` times (the K40) |
 | `{ delayMs: 100 }` | pace the writes |
+
+On USB, `send`, `read`, `expect` and the `poll` request take `ep` / `replyEp` for the endpoints in `transport.usb.endpoints`; steps (connect, status, live commands) take `ep`, `replyEp` and `delayMs` (up to 2 s after the step) too. Jog, move, home, pause, resume, frame and `jobEnd` may also answer with a program. A controller that reports no status (Newly) returns `estimatedMs` with the job: the app takes the job as done after that time.
 
 Stop works between any two operations and inside every wait; a failed `expect` or `poll` stops the job and shows your `error` text. When `device.transport` is `file`, return `data`. The two examples below use programs: the LaserPecker 2 announces a file and waits for "ready" and "stored", the galvo board gets each packet once it reports it is ready.
 
@@ -216,5 +221,9 @@ Publishing works as for every plugin (see [Publishing](plugin-development.md#13-
 | [`plugins/ruida-driver`](https://github.com/KizamuBeam/kizamubeam/tree/main/plugins/ruida-driver) in the main repository | A real controller over USB and UDP: scrambling with a magic byte, multi-step status reads, a `session` with stop and acknowledgement bytes, packets with checksums, device settings, fast byte building |
 | `plugins/laserpecker-lp2-driver` | Framed serial protocol with checksums, a job `program` with handshakes and paced chunks, one file per layer with `live` polls between them, a preview light as `frame`, a device preset in the pack, byte tests against another program's output |
 | `plugins/bjjcz-galvo-driver` | USB bulk transport, 4000+ start-up commands, readiness polls before each list packet, red-pointer `frame`, `jobEnd`, hex built without byte arrays |
+| `plugins/k40-nano-driver` | USB with a CH341 `init` request, `packet` operations confirmed through the status with resends, a position counted from home, an `.egv` file, an M3-only device setting |
+| `plugins/moshiboard-driver` | The same CH341 transport, a program per layer with `poll` and `fail` codes, mirrored and swapped axes |
+| `plugins/newly-driver` | USB `announce` (length on an interrupt endpoint before each write), no status capability and `estimatedMs` |
+| `plugins/bsl-galvo-driver` | Commands and data on different endpoints (`ep`, `replyEp`, `endpoints`, `clearHalt`), an unlock replay in `connect` with timed steps, jobs paced in time with `delayMs`, the stop finished in `jobEnd` |
 
 Questions are welcome on [Discord](https://discord.gg/SSr8VHh7EJ) and in the [issues](https://github.com/KizamuBeam/kizamubeam-plugins/issues).
